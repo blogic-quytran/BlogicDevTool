@@ -1,4 +1,4 @@
-﻿namespace BLogicDevTool;
+namespace BLogicDevTool;
 
 partial class Form1
 {
@@ -10,6 +10,7 @@ partial class Form1
     private System.Windows.Forms.Button btnNavUnzip;
     private System.Windows.Forms.Button btnNavSqlManager;
     private System.Windows.Forms.Button btnNavBuild;
+    private System.Windows.Forms.Button btnNavHostViewer;
     private System.Windows.Forms.Panel pnlMain;
 
     protected override void Dispose(bool disposing)
@@ -25,6 +26,7 @@ partial class Form1
         pnlNav = new Panel();
         btnCloseForm = new Button();
         btnNavBuild = new Button();
+        btnNavHostViewer = new Button();
         btnNavSqlManager = new Button();
         btnNavUnzip = new Button();
         btnNavIis = new Button();
@@ -40,6 +42,7 @@ partial class Form1
         // 
         pnlNav.BackColor = Color.FromArgb(25, 25, 40);
         pnlNav.Controls.Add(btnCloseForm);
+        pnlNav.Controls.Add(btnNavHostViewer);
         pnlNav.Controls.Add(btnNavBuild);
         pnlNav.Controls.Add(btnNavSqlManager);
         pnlNav.Controls.Add(btnNavUnzip);
@@ -49,7 +52,7 @@ partial class Form1
         pnlNav.Dock = DockStyle.Top;
         pnlNav.Location = new Point(0, 0);
         pnlNav.Name = "pnlNav";
-        pnlNav.Size = new Size(900, 36);
+        pnlNav.Size = new Size(1366, 36);
         pnlNav.TabIndex = 0;
         // 
         // btnCloseForm
@@ -60,7 +63,7 @@ partial class Form1
         btnCloseForm.FlatStyle = FlatStyle.Flat;
         btnCloseForm.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
         btnCloseForm.ForeColor = Color.Silver;
-        btnCloseForm.Location = new Point(865, 0);
+        btnCloseForm.Location = new Point(1331, 0);
         btnCloseForm.Name = "btnCloseForm";
         btnCloseForm.Size = new Size(35, 36);
         btnCloseForm.TabIndex = 4;
@@ -82,7 +85,22 @@ partial class Form1
         btnNavBuild.Text = "🔨 Build";
         btnNavBuild.UseVisualStyleBackColor = false;
         btnNavBuild.Click += menuItemBuildRelease_Click;
-        // 
+        //
+        // btnNavHostViewer
+        //
+        btnNavHostViewer.BackColor = Color.Transparent;
+        btnNavHostViewer.FlatAppearance.BorderSize = 0;
+        btnNavHostViewer.FlatStyle = FlatStyle.Flat;
+        btnNavHostViewer.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+        btnNavHostViewer.ForeColor = Color.Silver;
+        btnNavHostViewer.Location = new Point(866, 0);
+        btnNavHostViewer.Name = "btnNavHostViewer";
+        btnNavHostViewer.Size = new Size(110, 36);
+        btnNavHostViewer.TabIndex = 7;
+        btnNavHostViewer.Text = "🔎 Host Viewer";
+        btnNavHostViewer.UseVisualStyleBackColor = false;
+        btnNavHostViewer.Click += menuItemHostViewer_Click;
+        //
         // btnNavSqlManager
         // 
         btnNavSqlManager.BackColor = Color.Transparent;
@@ -159,7 +177,7 @@ partial class Form1
         pnlMain.Dock = DockStyle.Fill;
         pnlMain.Location = new Point(0, 36);
         pnlMain.Name = "pnlMain";
-        pnlMain.Size = new Size(900, 684);
+        pnlMain.Size = new Size(1366, 684);
         pnlMain.TabIndex = 0;
         // 
         // panel1
@@ -169,14 +187,14 @@ partial class Form1
         panel1.Dock = DockStyle.Fill;
         panel1.Location = new Point(0, 0);
         panel1.Name = "panel1";
-        panel1.Size = new Size(900, 720);
+        panel1.Size = new Size(1366, 720);
         panel1.TabIndex = 0;
         // 
         // Form1
         // 
         AutoScaleDimensions = new SizeF(7F, 15F);
         AutoScaleMode = AutoScaleMode.Font;
-        ClientSize = new Size(900, 720);
+        ClientSize = new Size(1366, 720);
         ControlBox = false;
         Controls.Add(panel1);
         FormBorderStyle = FormBorderStyle.None;

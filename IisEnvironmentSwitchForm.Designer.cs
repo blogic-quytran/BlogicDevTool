@@ -31,7 +31,6 @@ partial class IisEnvironmentSwitchForm
     private System.Windows.Forms.Button btnApply;
     private System.Windows.Forms.Button btnReset;
     private System.Windows.Forms.Button btnClearNew;
-    private System.Windows.Forms.Button btnClose;
     private System.Windows.Forms.Label lblStatus;
     private System.Windows.Forms.ProgressBar progressBar;
     private System.Windows.Forms.RichTextBox rtbLog;
@@ -69,7 +68,6 @@ partial class IisEnvironmentSwitchForm
         btnApply = new Button();
         btnReset = new Button();
         btnClearNew = new Button();
-        btnClose = new Button();
         lblStatus = new Label();
         progressBar = new ProgressBar();
         rtbLog = new RichTextBox();
@@ -282,24 +280,13 @@ partial class IisEnvironmentSwitchForm
         btnClearNew.UseVisualStyleBackColor = true;
         btnClearNew.Click += btnClearNew_Click;
         //
-        // btnClose
-        //
-        btnClose.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-        btnClose.Location = new Point(868, 368);
-        btnClose.Name = "btnClose";
-        btnClose.Size = new Size(100, 36);
-        btnClose.TabIndex = 13;
-        btnClose.Text = "Close";
-        btnClose.UseVisualStyleBackColor = true;
-        btnClose.Click += btnClose_Click;
-        //
         // lblStatus
         //
         lblStatus.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         lblStatus.ForeColor = Color.DarkGray;
         lblStatus.Location = new Point(578, 378);
         lblStatus.Name = "lblStatus";
-        lblStatus.Size = new Size(282, 20);
+        lblStatus.Size = new Size(390, 20);
         lblStatus.TabIndex = 14;
         lblStatus.Text = "";
         //
@@ -333,7 +320,7 @@ partial class IisEnvironmentSwitchForm
         //
         AutoScaleDimensions = new SizeF(7F, 15F);
         AutoScaleMode = AutoScaleMode.Font;
-        ClientSize = new Size(980, 620);
+        Size = new Size(980, 620);
         Controls.Add(lblSql);
         Controls.Add(btnReload);
         Controls.Add(btnLoginDb);
@@ -347,14 +334,10 @@ partial class IisEnvironmentSwitchForm
         Controls.Add(btnApply);
         Controls.Add(btnReset);
         Controls.Add(btnClearNew);
-        Controls.Add(btnClose);
         Controls.Add(lblStatus);
         Controls.Add(progressBar);
         Controls.Add(rtbLog);
-        MinimumSize = new Size(996, 600);
         Name = "IisEnvironmentSwitchForm";
-        StartPosition = FormStartPosition.CenterParent;
-        Text = "Switch Environment — IIS databases";
         ((System.ComponentModel.ISupportInitialize)dgvTargets).EndInit();
         ResumeLayout(false);
         PerformLayout();

@@ -4,10 +4,17 @@ partial class IisServiceManagerForm
 {
     private System.ComponentModel.IContainer components = null;
 
+    // Sub-tab strip + page host
+    private System.Windows.Forms.Panel pnlTabs;
+    private System.Windows.Forms.Button btnTabApps;
+    private System.Windows.Forms.Button btnTabTroubleshoot;
+    private System.Windows.Forms.Button btnTabSwitchEnv;
+    private System.Windows.Forms.Button btnTabPayment;
+    private System.Windows.Forms.Panel pnlPages;
+    private System.Windows.Forms.Panel pnlPageApps;
+
     // Toolbar row
     private System.Windows.Forms.Button btnRefresh;
-    private System.Windows.Forms.Button btnTroubleshoot;
-    private System.Windows.Forms.Button btnSwitchEnv;
 
     // Top grid
     private System.Windows.Forms.DataGridView dgvApps;
@@ -53,9 +60,14 @@ partial class IisServiceManagerForm
 
     private void InitializeComponent()
     {
+        pnlTabs = new Panel();
+        btnTabApps = new Button();
+        btnTabTroubleshoot = new Button();
+        btnTabSwitchEnv = new Button();
+        btnTabPayment = new Button();
+        pnlPages = new Panel();
+        pnlPageApps = new Panel();
         btnRefresh = new Button();
-        btnTroubleshoot = new Button();
-        btnSwitchEnv = new Button();
         dgvApps = new DataGridView();
         grpDetail = new GroupBox();
         lblDetailSiteCaption = new Label();
@@ -81,10 +93,107 @@ partial class IisServiceManagerForm
         btnRestartIis = new Button();
         lblStatus = new Label();
         progressBar = new ProgressBar();
+        pnlTabs.SuspendLayout();
+        pnlPages.SuspendLayout();
+        pnlPageApps.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)dgvApps).BeginInit();
         grpDetail.SuspendLayout();
         grpChange.SuspendLayout();
         SuspendLayout();
+        // 
+        // pnlTabs
+        // 
+        pnlTabs.BackColor = Color.FromArgb(228, 231, 238);
+        pnlTabs.Controls.Add(btnTabApps);
+        pnlTabs.Controls.Add(btnTabTroubleshoot);
+        pnlTabs.Controls.Add(btnTabSwitchEnv);
+        pnlTabs.Controls.Add(btnTabPayment);
+        pnlTabs.Dock = DockStyle.Top;
+        pnlTabs.Location = new Point(0, 0);
+        pnlTabs.Name = "pnlTabs";
+        pnlTabs.Size = new Size(865, 36);
+        pnlTabs.TabIndex = 0;
+        // 
+        // btnTabApps
+        // 
+        btnTabApps.FlatAppearance.BorderSize = 0;
+        btnTabApps.FlatStyle = FlatStyle.Flat;
+        btnTabApps.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+        btnTabApps.Location = new Point(10, 0);
+        btnTabApps.Name = "btnTabApps";
+        btnTabApps.Size = new Size(140, 36);
+        btnTabApps.TabIndex = 0;
+        btnTabApps.Text = "🌐  IIS Apps";
+        btnTabApps.UseVisualStyleBackColor = false;
+        btnTabApps.Click += btnTabApps_Click;
+        // 
+        // btnTabTroubleshoot
+        // 
+        btnTabTroubleshoot.FlatAppearance.BorderSize = 0;
+        btnTabTroubleshoot.FlatStyle = FlatStyle.Flat;
+        btnTabTroubleshoot.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+        btnTabTroubleshoot.Location = new Point(150, 0);
+        btnTabTroubleshoot.Name = "btnTabTroubleshoot";
+        btnTabTroubleshoot.Size = new Size(180, 36);
+        btnTabTroubleshoot.TabIndex = 1;
+        btnTabTroubleshoot.Text = "🔧  Troubleshoot IIS";
+        btnTabTroubleshoot.UseVisualStyleBackColor = false;
+        btnTabTroubleshoot.Click += btnTabTroubleshoot_Click;
+        // 
+        // btnTabSwitchEnv
+        // 
+        btnTabSwitchEnv.FlatAppearance.BorderSize = 0;
+        btnTabSwitchEnv.FlatStyle = FlatStyle.Flat;
+        btnTabSwitchEnv.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+        btnTabSwitchEnv.Location = new Point(330, 0);
+        btnTabSwitchEnv.Name = "btnTabSwitchEnv";
+        btnTabSwitchEnv.Size = new Size(200, 36);
+        btnTabSwitchEnv.TabIndex = 2;
+        btnTabSwitchEnv.Text = "🗄  Switch Environment";
+        btnTabSwitchEnv.UseVisualStyleBackColor = false;
+        btnTabSwitchEnv.Click += btnTabSwitchEnv_Click;
+        // 
+        // btnTabPayment
+        // 
+        btnTabPayment.FlatAppearance.BorderSize = 0;
+        btnTabPayment.FlatStyle = FlatStyle.Flat;
+        btnTabPayment.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+        btnTabPayment.Location = new Point(530, 0);
+        btnTabPayment.Name = "btnTabPayment";
+        btnTabPayment.Size = new Size(190, 36);
+        btnTabPayment.TabIndex = 3;
+        btnTabPayment.Text = "💳  Payment Gateway";
+        btnTabPayment.UseVisualStyleBackColor = false;
+        btnTabPayment.Click += btnTabPayment_Click;
+        // 
+        // pnlPages
+        // 
+        pnlPages.Controls.Add(pnlPageApps);
+        pnlPages.Dock = DockStyle.Fill;
+        pnlPages.Location = new Point(0, 36);
+        pnlPages.Name = "pnlPages";
+        pnlPages.Size = new Size(865, 659);
+        pnlPages.TabIndex = 1;
+        // 
+        // pnlPageApps
+        // 
+        pnlPageApps.Controls.Add(btnRefresh);
+        pnlPageApps.Controls.Add(dgvApps);
+        pnlPageApps.Controls.Add(grpDetail);
+        pnlPageApps.Controls.Add(grpChange);
+        pnlPageApps.Controls.Add(btnChange);
+        pnlPageApps.Controls.Add(btnResetDb);
+        pnlPageApps.Controls.Add(btnChangePath);
+        pnlPageApps.Controls.Add(btnResetPath);
+        pnlPageApps.Controls.Add(btnRestorePatch);
+        pnlPageApps.Controls.Add(btnRestartIis);
+        pnlPageApps.Controls.Add(progressBar);
+        pnlPageApps.Controls.Add(lblStatus);
+        pnlPageApps.Dock = DockStyle.Fill;
+        pnlPageApps.Location = new Point(0, 0);
+        pnlPageApps.Name = "pnlPageApps";
+        pnlPageApps.Size = new Size(865, 659);
+        pnlPageApps.TabIndex = 0;
         // 
         // btnRefresh
         // 
@@ -100,39 +209,11 @@ partial class IisServiceManagerForm
         btnRefresh.UseVisualStyleBackColor = false;
         btnRefresh.Click += btnRefresh_Click;
         // 
-        // btnTroubleshoot
-        // 
-        btnTroubleshoot.BackColor = Color.FromArgb(120, 60, 140);
-        btnTroubleshoot.FlatStyle = FlatStyle.Flat;
-        btnTroubleshoot.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
-        btnTroubleshoot.ForeColor = Color.White;
-        btnTroubleshoot.Location = new Point(190, 10);
-        btnTroubleshoot.Name = "btnTroubleshoot";
-        btnTroubleshoot.Size = new Size(195, 30);
-        btnTroubleshoot.TabIndex = 1;
-        btnTroubleshoot.Text = "🔧  Troubleshoot IIS";
-        btnTroubleshoot.UseVisualStyleBackColor = false;
-        btnTroubleshoot.Click += btnTroubleshoot_Click;
-        //
-        // btnSwitchEnv
-        //
-        btnSwitchEnv.BackColor = Color.FromArgb(0, 140, 110);
-        btnSwitchEnv.FlatStyle = FlatStyle.Flat;
-        btnSwitchEnv.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
-        btnSwitchEnv.ForeColor = Color.White;
-        btnSwitchEnv.Location = new Point(395, 10);
-        btnSwitchEnv.Name = "btnSwitchEnv";
-        btnSwitchEnv.Size = new Size(215, 30);
-        btnSwitchEnv.TabIndex = 2;
-        btnSwitchEnv.Text = "🗄  Switch Environment...";
-        btnSwitchEnv.UseVisualStyleBackColor = false;
-        btnSwitchEnv.Click += btnSwitchEnv_Click;
-        //
         // dgvApps
-        //
+        // 
         dgvApps.AllowUserToAddRows = false;
         dgvApps.AllowUserToDeleteRows = false;
-        dgvApps.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        dgvApps.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         dgvApps.BackgroundColor = SystemColors.Window;
         dgvApps.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
         dgvApps.Location = new Point(10, 48);
@@ -141,13 +222,13 @@ partial class IisServiceManagerForm
         dgvApps.ReadOnly = true;
         dgvApps.RowHeadersVisible = false;
         dgvApps.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        dgvApps.Size = new Size(845, 200);
+        dgvApps.Size = new Size(845, 247);
         dgvApps.TabIndex = 1;
         dgvApps.SelectionChanged += dgvApps_SelectionChanged;
         // 
         // grpDetail
         // 
-        grpDetail.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        grpDetail.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         grpDetail.Controls.Add(lblDetailSiteCaption);
         grpDetail.Controls.Add(lblDetailSite);
         grpDetail.Controls.Add(lblCurrentPathCaption);
@@ -156,7 +237,7 @@ partial class IisServiceManagerForm
         grpDetail.Controls.Add(txtDetailDb);
         grpDetail.Controls.Add(lblSnapshotCaption);
         grpDetail.Controls.Add(lblSnapshot);
-        grpDetail.Location = new Point(10, 258);
+        grpDetail.Location = new Point(10, 305);
         grpDetail.Name = "grpDetail";
         grpDetail.Size = new Size(845, 140);
         grpDetail.TabIndex = 2;
@@ -245,14 +326,14 @@ partial class IisServiceManagerForm
         // 
         // grpChange
         // 
-        grpChange.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        grpChange.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         grpChange.Controls.Add(lblNewDb);
         grpChange.Controls.Add(txtNewDb);
         grpChange.Controls.Add(btnLoginDb);
         grpChange.Controls.Add(lblNewPath);
         grpChange.Controls.Add(txtNewPath);
         grpChange.Controls.Add(btnBrowseNewPath);
-        grpChange.Location = new Point(10, 408);
+        grpChange.Location = new Point(10, 455);
         grpChange.Name = "grpChange";
         grpChange.Size = new Size(845, 100);
         grpChange.TabIndex = 3;
@@ -325,7 +406,8 @@ partial class IisServiceManagerForm
         btnChange.FlatStyle = FlatStyle.Flat;
         btnChange.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
         btnChange.ForeColor = Color.White;
-        btnChange.Location = new Point(10, 522);
+        btnChange.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        btnChange.Location = new Point(10, 569);
         btnChange.Name = "btnChange";
         btnChange.Size = new Size(150, 36);
         btnChange.TabIndex = 4;
@@ -339,7 +421,8 @@ partial class IisServiceManagerForm
         btnResetDb.FlatStyle = FlatStyle.Flat;
         btnResetDb.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
         btnResetDb.ForeColor = Color.White;
-        btnResetDb.Location = new Point(563, 522);
+        btnResetDb.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        btnResetDb.Location = new Point(563, 569);
         btnResetDb.Name = "btnResetDb";
         btnResetDb.Size = new Size(136, 36);
         btnResetDb.TabIndex = 5;
@@ -354,7 +437,8 @@ partial class IisServiceManagerForm
         btnChangePath.FlatStyle = FlatStyle.Flat;
         btnChangePath.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
         btnChangePath.ForeColor = Color.White;
-        btnChangePath.Location = new Point(166, 522);
+        btnChangePath.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        btnChangePath.Location = new Point(166, 569);
         btnChangePath.Name = "btnChangePath";
         btnChangePath.Size = new Size(150, 36);
         btnChangePath.TabIndex = 6;
@@ -368,7 +452,8 @@ partial class IisServiceManagerForm
         btnResetPath.FlatStyle = FlatStyle.Flat;
         btnResetPath.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
         btnResetPath.ForeColor = Color.White;
-        btnResetPath.Location = new Point(468, 522);
+        btnResetPath.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        btnResetPath.Location = new Point(468, 569);
         btnResetPath.Name = "btnResetPath";
         btnResetPath.Size = new Size(150, 36);
         btnResetPath.TabIndex = 9;
@@ -382,7 +467,8 @@ partial class IisServiceManagerForm
         btnRestorePatch.FlatStyle = FlatStyle.Flat;
         btnRestorePatch.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
         btnRestorePatch.ForeColor = Color.White;
-        btnRestorePatch.Location = new Point(705, 522);
+        btnRestorePatch.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        btnRestorePatch.Location = new Point(705, 569);
         btnRestorePatch.Name = "btnRestorePatch";
         btnRestorePatch.Size = new Size(140, 36);
         btnRestorePatch.TabIndex = 7;
@@ -397,7 +483,8 @@ partial class IisServiceManagerForm
         btnRestartIis.FlatStyle = FlatStyle.Flat;
         btnRestartIis.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
         btnRestartIis.ForeColor = Color.White;
-        btnRestartIis.Location = new Point(322, 522);
+        btnRestartIis.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        btnRestartIis.Location = new Point(322, 569);
         btnRestartIis.Name = "btnRestartIis";
         btnRestartIis.Size = new Size(140, 36);
         btnRestartIis.TabIndex = 8;
@@ -407,9 +494,9 @@ partial class IisServiceManagerForm
         // 
         // lblStatus
         // 
-        lblStatus.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        lblStatus.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         lblStatus.ForeColor = Color.DarkGray;
-        lblStatus.Location = new Point(10, 582);
+        lblStatus.Location = new Point(10, 629);
         lblStatus.Name = "lblStatus";
         lblStatus.Size = new Size(845, 22);
         lblStatus.TabIndex = 8;
@@ -417,8 +504,8 @@ partial class IisServiceManagerForm
         // 
         // progressBar
         // 
-        progressBar.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-        progressBar.Location = new Point(10, 570);
+        progressBar.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+        progressBar.Location = new Point(10, 617);
         progressBar.MarqueeAnimationSpeed = 30;
         progressBar.Name = "progressBar";
         progressBar.Size = new Size(845, 6);
@@ -430,22 +517,13 @@ partial class IisServiceManagerForm
         // 
         AutoScaleDimensions = new SizeF(7F, 15F);
         AutoScaleMode = AutoScaleMode.Font;
-        Controls.Add(btnRefresh);
-        Controls.Add(btnTroubleshoot);
-        Controls.Add(btnSwitchEnv);
-        Controls.Add(dgvApps);
-        Controls.Add(grpDetail);
-        Controls.Add(grpChange);
-        Controls.Add(btnChange);
-        Controls.Add(btnResetDb);
-        Controls.Add(btnChangePath);
-        Controls.Add(btnResetPath);
-        Controls.Add(btnRestorePatch);
-        Controls.Add(btnRestartIis);
-        Controls.Add(progressBar);
-        Controls.Add(lblStatus);
+        Controls.Add(pnlPages);
+        Controls.Add(pnlTabs);
         Name = "IisServiceManagerForm";
         Size = new Size(865, 695);
+        pnlTabs.ResumeLayout(false);
+        pnlPages.ResumeLayout(false);
+        pnlPageApps.ResumeLayout(false);
         ((System.ComponentModel.ISupportInitialize)dgvApps).EndInit();
         grpDetail.ResumeLayout(false);
         grpDetail.PerformLayout();

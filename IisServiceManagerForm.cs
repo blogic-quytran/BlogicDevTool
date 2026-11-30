@@ -10,13 +10,141 @@ public partial class IisServiceManagerForm : UserControl
     private string? _sortColumn;
     private bool _sortAsc = true;
 
+    // Sub-tabs: pages are created on first open and kept, so their state survives a tab switch.
+    private static readonly Color TabIdleBack = Color.Transparent;
+    private static readonly Color TabIdleFore = Color.FromArgb(70, 70, 90);
+    private IisTroubleshootForm? _pageTroubleshoot;
+    private IisEnvironmentSwitchForm? _pageSwitchEnv;
+    private PaymentGatewaySwitchForm? _pagePayment;
+    private Control? _activePage;
+    private readonly HashSet<Control> _stalePages = new();
+    private string? _pendingAppsStatus;
+
     public IisServiceManagerForm(SqlConnectionProfile? profile)
     {
         _profile = profile ?? SqlSessionStore.Current;
         InitializeComponent();
         dgvApps.ColumnHeaderMouseClick += dgvApps_ColumnHeaderMouseClick;
         SqlSessionStore.ProfileChanged += OnSessionProfileChanged;
-        Disposed += (_, _) => SqlSessionStore.ProfileChanged -= OnSessionProfileChanged;
+        AppBusyState.Changed += OnAppBusyChanged;
+        Disposed += (_, _) =>
+        {
+            SqlSessionStore.ProfileChanged -= OnSessionProfileChanged;
+            AppBusyState.Changed -= OnAppBusyChanged;
+        };
+        ActivatePage(pnlPageApps);
+    }
+
+    // ── Sub-tabs ──────────────────────────────────────────────────────────────
+
+    private (Button Tab, Color Accent)[] TabButtons => new[]
+    {
+        (btnTabApps, Color.FromArgb(0, 120, 212)),
+        (btnTabTroubleshoot, Color.FromArgb(120, 60, 140)),
+        (btnTabSwitchEnv, Color.FromArgb(0, 140, 110)),
+        (btnTabPayment, Color.FromArgb(214, 120, 40)),
+    };
+
+    private Button TabOf(Control page) =>
+        page == _pageTroubleshoot ? btnTabTroubleshoot
+        : page == _pageSwitchEnv ? btnTabSwitchEnv
+        : page == _pagePayment ? btnTabPayment
+        : btnTabApps;
+
+    // A running operation owns IIS; switching tabs then could start a second one on top of it.
+    private void OnAppBusyChanged(bool busy)
+    {
+        if (IsDisposed) return;
+        if (InvokeRequired) { BeginInvoke(() => OnAppBusyChanged(busy)); return; }
+        foreach (var (tab, _) in TabButtons) tab.Enabled = !busy;
+    }
+
+    private void btnTabApps_Click(object? sender, EventArgs e) => ActivatePage(pnlPageApps);
+
+    private void btnTabTroubleshoot_Click(object? sender, EventArgs e) =>
+        ActivatePage(_pageTroubleshoot ??= AddPage(new IisTroubleshootForm()));
+
+    private void btnTabSwitchEnv_Click(object? sender, EventArgs e)
+    {
+        if (_pageSwitchEnv == null)
+        {
+            // The DB pickers list the server's databases; the page still opens (with a Login button) if cancelled.
+            if (SqlSessionStore.Current == null)
+            {
+                using var login = new SqlLoginForm();
+                if (login.ShowDialog(FindForm()) == DialogResult.OK && login.Profile != null)
+                    SqlSessionStore.SetProfile(login.Profile);
+            }
+            _pageSwitchEnv = AddPage(new IisEnvironmentSwitchForm(SqlSessionStore.Current));
+            _pageSwitchEnv.Applied += summary =>
+            {
+                MarkOthersStale(_pageSwitchEnv);
+                _pendingAppsStatus = summary;
+            };
+        }
+        ActivatePage(_pageSwitchEnv);
+    }
+
+    private void btnTabPayment_Click(object? sender, EventArgs e)
+    {
+        if (_pagePayment == null)
+        {
+            _pagePayment = AddPage(new PaymentGatewaySwitchForm());
+            _pagePayment.Applied += SetStatus;   // only its own appSettings change: nothing else to reload
+        }
+        ActivatePage(_pagePayment);
+    }
+
+    private T AddPage<T>(T page) where T : Control
+    {
+        page.Dock = DockStyle.Fill;
+        page.Visible = false;
+        pnlPages.Controls.Add(page);
+        return page;
+    }
+
+    private async void ActivatePage(Control page)
+    {
+        if (AppBusyState.IsBusy && _activePage != null) return;
+
+        foreach (Control c in pnlPages.Controls) c.Visible = c == page;
+        _activePage = page;
+        var active = TabOf(page);
+        foreach (var (tab, accent) in TabButtons)
+        {
+            tab.BackColor = tab == active ? accent : TabIdleBack;
+            tab.ForeColor = tab == active ? Color.White : TabIdleFore;
+        }
+
+        // Another tab rewrote IIS configs since this page last loaded.
+        if (!_stalePages.Remove(page)) return;
+        if (page == pnlPageApps) await ReloadAppsAfterOtherTabAsync();
+        else if (page == _pageSwitchEnv) await _pageSwitchEnv.ReloadTargetsAsync();
+        else if (page == _pagePayment) await _pagePayment.ReloadAsync();
+    }
+
+    private void MarkOthersStale(Control source)
+    {
+        foreach (var page in new Control?[] { pnlPageApps, _pageSwitchEnv, _pagePayment })
+            if (page != null && page != source) _stalePages.Add(page);
+    }
+
+    private async Task ReloadAppsAfterOtherTabAsync()
+    {
+        var summary = _pendingAppsStatus;
+        _pendingAppsStatus = null;
+        SetBusy(true, "Reloading IIS list...");
+        try
+        {
+            await RefreshSelectedEntry(markOthersStale: false);
+            SetStatus(summary ?? "Loaded successfully. Select a row to view details.");
+        }
+        catch (Exception ex)
+        {
+            ShowError("Failed to load IIS list:\n" + ex.Message);
+            SetStatus("Load failed.");
+        }
+        finally { SetBusy(false); refreshDgv(); }
     }
 
     protected override async void OnLoad(EventArgs e)
@@ -236,37 +364,6 @@ public partial class IisServiceManagerForm : UserControl
         {
             ShowError("Error updating DB:\n" + ex.Message);
             SetStatus("Error.");
-        }
-        finally { SetBusy(false); refreshDgv(); }
-    }
-
-    private async void btnSwitchEnv_Click(object sender, EventArgs e)
-    {
-        // The switch picks databases from the server's list, so it needs a login up front.
-        if (SqlSessionStore.Current == null)
-        {
-            using var login = new SqlLoginForm();
-            if (login.ShowDialog(FindForm()) != DialogResult.OK || login.Profile == null) return;
-            SqlSessionStore.SetProfile(login.Profile);
-        }
-
-        string? summary;
-        using (var dlg = new IisEnvironmentSwitchForm(SqlSessionStore.Current))
-        {
-            dlg.ShowDialog(FindForm());
-            summary = dlg.ResultSummary;
-        }
-
-        SetBusy(true, "Reloading IIS list...");
-        try
-        {
-            await RefreshSelectedEntry();
-            SetStatus(summary ?? "Loaded successfully. Select a row to view details.");
-        }
-        catch (Exception ex)
-        {
-            ShowError("Failed to load IIS list:\n" + ex.Message);
-            SetStatus("Load failed.");
         }
         finally { SetBusy(false); refreshDgv(); }
     }
@@ -517,16 +614,12 @@ public partial class IisServiceManagerForm : UserControl
         finally { SetBusy(false); refreshDgv(); }
     }
 
-    private void btnTroubleshoot_Click(object sender, EventArgs e)
-    {
-        using var dlg = new IisTroubleshootForm();
-        dlg.ShowDialog(this.FindForm());
-    }
-
     // ── Helpers ───────────────────────────────────────────────────────────────
 
-    private async Task RefreshSelectedEntry()
+    /// <summary>Reloads after a write; the other tabs then reload too when next opened.</summary>
+    private async Task RefreshSelectedEntry(bool markOthersStale = true)
     {
+        if (markOthersStale) MarkOthersStale(pnlPageApps);
         _apps = await Task.Run(IisHelper.GetApplications);
         BindGrid();
 
@@ -547,8 +640,6 @@ public partial class IisServiceManagerForm : UserControl
         AppBusyState.IsBusy = busy;
         progressBar.Visible = busy;
         btnRefresh.Enabled = !busy;
-        btnTroubleshoot.Enabled = !busy;
-        btnSwitchEnv.Enabled = !busy;
         btnChange.Enabled = !busy;
         btnResetDb.Enabled = !busy;
         btnChangePath.Enabled = !busy;

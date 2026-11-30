@@ -54,15 +54,11 @@ partial class IisTroubleshootForm
         grpLog.SuspendLayout();
         SuspendLayout();
 
-        // ── Form ─────────────────────────────────────────────────────────
+        // ── UserControl ──────────────────────────────────────────────────
         AutoScaleDimensions = new SizeF(7F, 15F);
         AutoScaleMode       = AutoScaleMode.Font;
-        ClientSize          = new Size(950, 660);
-        FormBorderStyle     = FormBorderStyle.Sizable;
-        MinimumSize         = new Size(800, 580);
+        Size                = new Size(950, 660);
         Name                = "IisTroubleshootForm";
-        StartPosition       = FormStartPosition.CenterParent;
-        Text                = "🔧  IIS W3SVC Troubleshoot";
         Controls.Add(grpSteps);
         Controls.Add(grpLog);
         Controls.Add(progressBar);

@@ -21,7 +21,11 @@ public partial class Form1 : Form
         }
         AppBusyState.Changed += OnAppBusyChanged;
         Disposed += (_, _) => AppBusyState.Changed -= OnAppBusyChanged;
+        btnNavHostViewer.Visible = HostViewerEnabled;
     }
+
+    // Host Viewer is on hold until task BPOS-37 is released; flip to true to bring the tab back.
+    private const bool HostViewerEnabled = false;
 
     // Small version tag after the title; the first nav button gives up its spare padding
     // (right edge unchanged) so nothing else in the nav bar moves.
@@ -59,7 +63,7 @@ public partial class Form1 : Form
     {
         if (IsDisposed) return;
         if (InvokeRequired) { BeginInvoke(() => OnAppBusyChanged(busy)); return; }
-        foreach (var btn in new[] { btnNavDatabase, btnNavIis, btnNavUnzip, btnNavSqlManager, btnNavBuild })
+        foreach (var btn in new[] { btnNavDatabase, btnNavIis, btnNavUnzip, btnNavSqlManager, btnNavBuild, btnNavHostViewer })
             btn.Enabled = !busy;
     }
 
@@ -249,12 +253,26 @@ public partial class Form1 : Form
         ShowInPanel(() => new BuildReleaseForm());
     }
 
+    private void menuItemHostViewer_Click(object sender, EventArgs e)
+    {
+        if (AppBusyState.IsBusy) return;
+        SetActiveNav(btnNavHostViewer);
+        // Same SQL login as Backup / Restore DB; the tab shows a hint when the user cancels.
+        if (_sqlProfile == null)
+        {
+            using var login = new SqlLoginForm();
+            if (login.ShowDialog(this) == DialogResult.OK && login.Profile != null)
+                SqlSessionStore.SetProfile(login.Profile);
+        }
+        ShowInPanel(() => new HostViewer.HostViewerControl(_sqlProfile));
+    }
+
     private void btnCloseForm_Click(object sender, EventArgs e)
         => Close();
 
     private void SetActiveNav(Button active)
     {
-        foreach (var btn in new[] { btnNavDatabase, btnNavIis, btnNavUnzip, btnNavSqlManager, btnNavBuild })
+        foreach (var btn in new[] { btnNavDatabase, btnNavIis, btnNavUnzip, btnNavSqlManager, btnNavBuild, btnNavHostViewer })
         {
             btn.BackColor = btn == active ? Color.FromArgb(0, 102, 204) : Color.Transparent;
             btn.ForeColor = btn == active ? Color.White : Color.Silver;

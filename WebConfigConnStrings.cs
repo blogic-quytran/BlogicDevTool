@@ -380,7 +380,7 @@ public static class WebConfigConnStrings
         catch { return new List<string>(); }
     }
 
-    private static (string Text, Encoding Encoding, byte[] Bom) ReadWithEncoding(string path)
+    internal static (string Text, Encoding Encoding, byte[] Bom) ReadWithEncoding(string path)
     {
         var bytes = File.ReadAllBytes(path);
 
@@ -399,7 +399,7 @@ public static class WebConfigConnStrings
         return (new UTF8Encoding(false).GetString(bytes), new UTF8Encoding(false), Array.Empty<byte>());
     }
 
-    private static void WriteWithEncoding(string path, string text, Encoding encoding, byte[] bom)
+    internal static void WriteWithEncoding(string path, string text, Encoding encoding, byte[] bom)
     {
         var body = encoding.GetBytes(text);
         var all = new byte[bom.Length + body.Length];

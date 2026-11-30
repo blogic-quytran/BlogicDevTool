@@ -2,7 +2,7 @@ namespace BLogicDevTool;
 
 /// <summary>Points IIS apps and BLogic Windows services at other databases, restarts them,
 /// and resets them to their original databases.</summary>
-public partial class IisEnvironmentSwitchForm : Form
+public partial class IisEnvironmentSwitchForm : UserControl
 {
     private const string ServiceHost = "Windows Service";
 
@@ -38,8 +38,8 @@ public partial class IisEnvironmentSwitchForm : Form
     private bool _binding;
     private Font? _boldFont;
 
-    /// <summary>One-line outcome for the caller's status bar; null when nothing was written.</summary>
-    public string? ResultSummary { get; private set; }
+    /// <summary>Raised after an Apply/Reset run with a one-line outcome for the IIS Apps status bar.</summary>
+    public event Action<string>? Applied;
 
     public IisEnvironmentSwitchForm(SqlConnectionProfile? profile)
     {
@@ -80,27 +80,8 @@ public partial class IisEnvironmentSwitchForm : Form
         chkSynonym_CheckedChanged(this, EventArgs.Empty);
         UpdateSqlHeader();
         UpdateButtons();
-        if (_profile == null) return;   // OnShown asks for the login first
-        await LoadDbNamesAsync();
-        await ReloadTargetsAsync();
-    }
-
-    protected override async void OnShown(EventArgs e)
-    {
-        base.OnShown(e);
-        if (_profile != null) return;
-
-        // The caller asks first; this covers any other way the form gets opened.
-        using (var dlg = new SqlLoginForm())
-        {
-            if (dlg.ShowDialog(this) != DialogResult.OK || dlg.Profile == null)
-            {
-                ShowWarn("Switch Environment needs a SQL Server login to list the databases.");
-                Close();
-                return;
-            }
-            SqlSessionStore.SetProfile(dlg.Profile);   // ProfileChanged loads the DB names
-        }
+        // Without a login the grid still lists the services; the DB pickers fill once logged in.
+        if (_profile != null) await LoadDbNamesAsync();
         await ReloadTargetsAsync();
     }
 
@@ -134,7 +115,7 @@ public partial class IisEnvironmentSwitchForm : Form
         if (SqlSessionStore.Current == null)
         {
             using var dlg = new SqlLoginForm();
-            if (dlg.ShowDialog(this) != DialogResult.OK || dlg.Profile == null) return;
+            if (dlg.ShowDialog(FindForm()) != DialogResult.OK || dlg.Profile == null) return;
             SqlSessionStore.SetProfile(dlg.Profile);
             return;
         }
@@ -182,7 +163,7 @@ public partial class IisEnvironmentSwitchForm : Form
 
     private async void btnReload_Click(object? sender, EventArgs e) => await ReloadTargetsAsync();
 
-    private async Task ReloadTargetsAsync()
+    public async Task ReloadTargetsAsync()
     {
         SetBusy(true, "Reading IIS applications and Windows services...");
         try
@@ -506,8 +487,8 @@ public partial class IisEnvironmentSwitchForm : Form
 
     // ── Shared run ────────────────────────────────────────────────────────────
 
-    /// <summary>Writes each config, restarts IIS once and each touched Windows service, then closes
-    /// on success or stays open with the failures listed in the log.</summary>
+    /// <summary>Writes each config, restarts IIS once and each touched Windows service, then reloads
+    /// the grid and ends the log with the COMPLETE / FAILED banner.</summary>
     private async Task RunAsync(
         string title,
         string verb,
@@ -621,25 +602,23 @@ public partial class IisEnvironmentSwitchForm : Form
             SetBusy(false);
         }
 
+        // Reload first so the grid shows the new current/original DBs and the banner stays last.
+        await ReloadTargetsAsync();
         Banner(failures);
         var done = $"✔ {verb} {written.Count} connection(s)" +
                    (restarted.Count > 0 ? "; restarted " + string.Join(", ", restarted) + "." : ".");
-        ResultSummary = failures.Count == 0
-            ? done
-            : $"✘ {title}: {written.Count} applied, {failures.Count} failed — open Switch Environment for the log.";
 
         if (failures.Count == 0)
         {
             SetStatus(done);
+            Applied?.Invoke(done);
             MessageBox.Show(done.TrimStart('✔', ' '), "Switch Environment",
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
-            DialogResult = DialogResult.OK;
-            Close();
             return;
         }
 
         SetStatus($"✘ {written.Count} applied, {failures.Count} failed — see the log.");
-        await ReloadTargetsAsync();
+        Applied?.Invoke($"✘ {title}: {written.Count} applied, {failures.Count} failed — see the Switch Environment tab log.");
     }
 
     private void Banner(List<string> failures)
@@ -657,19 +636,6 @@ public partial class IisEnvironmentSwitchForm : Form
         _log?.Flush();
     }
 
-    private void btnClose_Click(object? sender, EventArgs e) => Close();
-
-    protected override void OnFormClosing(FormClosingEventArgs e)
-    {
-        if (_busy)
-        {
-            e.Cancel = true;
-            ShowWarn("An operation is still running — wait for it to finish.");
-            return;
-        }
-        base.OnFormClosing(e);
-    }
-
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     private static bool Same(string? a, string? b) =>
@@ -681,7 +647,7 @@ public partial class IisEnvironmentSwitchForm : Form
         AppBusyState.IsBusy = busy;
         progressBar.Visible = busy;
 
-        foreach (var c in new Control[] { btnReload, btnLoginDb, btnClearNew, btnClose, dgvTargets, chkSynonym })
+        foreach (var c in new Control[] { btnReload, btnLoginDb, btnClearNew, dgvTargets, chkSynonym })
             c.Enabled = !busy;
 
         if (msg != null) SetStatus(msg);

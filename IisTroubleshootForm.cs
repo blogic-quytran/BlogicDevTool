@@ -1,10 +1,10 @@
 namespace BLogicDevTool;
 
 /// <summary>
-/// Modal dialog for IIS W3SVC troubleshooting.
+/// IIS Manager sub-tab for IIS W3SVC troubleshooting.
 /// Implements the same diagnostic steps as fix_iis_w3svc.bat.
 /// </summary>
-public partial class IisTroubleshootForm : Form
+public partial class IisTroubleshootForm : UserControl
 {
     public IisTroubleshootForm()
     {
@@ -141,6 +141,7 @@ public partial class IisTroubleshootForm : Form
 
     private void SetBusy(bool busy, string? msg = null)
     {
+        AppBusyState.IsBusy = busy;   // as a tab it no longer blocks the window the way the modal did
         progressBar.Style   = busy ? ProgressBarStyle.Marquee : ProgressBarStyle.Blocks;
         progressBar.Visible = busy;
 

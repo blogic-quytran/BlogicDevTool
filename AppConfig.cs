@@ -19,6 +19,7 @@ public sealed class AppConfig
 
     /// <summary>Factory PhysicalPath per IIS app, used by Reset Path.</summary>
     public List<IisDefaultPathEntry>? IisDefaultPaths { get; set; }
+    public HostViewer.HostViewerSettings? HostViewer { get; set; }
 }
 
 /// <summary>Single JSON config beside the exe (or in %LOCALAPPDATA% when that folder is not
