@@ -101,6 +101,15 @@
         "OutputFolderName": "BLogic Merchant/BLogic Payment Service/bin",
         "ExtraFolders": [],
         "RedistributeTo": []
+      },
+      {
+        "Name": "BLogicMessageHost",
+        "SolutionPath": "D:\\BLOGIC\\Planet\\BLogicMessageHost\\Source\\BLogicMessageHost.sln",
+        "BuildEngine": "msbuild",
+        "OutputFolderName": "BLogicMessageHost",
+        "ExtraFolders": [],
+        "RedistributeTo": [],
+        "OwnFolderProjects": "BLogicMessageHost: Scripts"
       }
     ]
   },

@@ -28,6 +28,50 @@ public class BuildConfig
         return list;
     }
     public List<string> RedistributeTo { get; set; } = new();
+
+    /// <summary>Projects shipped in a folder of their own (e.g. a Windows service + its scripts):
+    /// <c>Project[=Folder][: Extra1, Extra2]</c> separated by ';', e.g. "BLogicMessageHost: Scripts".
+    /// Folder is relative to OutputBasePath and defaults to the project name.</summary>
+    public string OwnFolderProjects { get; set; } = "";
+
+    /// <summary>Parsed <see cref="OwnFolderProjects"/>; the first entry of a project wins.</summary>
+    public List<OwnFolderRoute> GetOwnFolderRoutes()
+    {
+        var routes = new List<OwnFolderRoute>();
+        foreach (var raw in (OwnFolderProjects ?? "").Split(new[] { ';', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var entry = raw.Trim();
+            var extras = new List<string>();
+            var colon = entry.IndexOf(':');
+            if (colon >= 0)
+            {
+                extras = entry[(colon + 1)..]
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                    .Select(s => s.Trim().Trim('/', '\\'))
+                    .Where(s => s.Length > 0)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+                entry = entry[..colon].Trim();
+            }
+            var folder = "";
+            var eq = entry.IndexOf('=');
+            if (eq >= 0)
+            {
+                folder = entry[(eq + 1)..].Trim();
+                entry = entry[..eq].Trim();
+            }
+            if (entry.Length == 0) continue;
+            if (routes.Any(r => r.Project.Equals(entry, StringComparison.OrdinalIgnoreCase))) continue;
+            folder = folder.Replace('/', Path.DirectorySeparatorChar).Trim(Path.DirectorySeparatorChar);
+            routes.Add(new OwnFolderRoute
+            {
+                Project = entry,
+                Folder = folder.Length > 0 ? folder : entry,
+                ExtraFolders = extras,
+            });
+        }
+        return routes;
+    }
     /// <summary>Legacy per-config flag — read only to migrate into
     /// <see cref="BuildSettings.FilterByGit"/>; never written back.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -157,8 +201,23 @@ public class BuildSettings
                 BuildEngine = "msbuild",
                 OutputFolderName = "BLogicConnector",
             },
+            new BuildConfig
+            {
+                Name = "BLogicMessageHost",
+                SolutionPath = @"D:\BLOGIC\Planet\BLogicMessageHost\Source\BLogicMessageHost.sln",
+                BuildEngine = "msbuild",
+                OutputFolderName = "BLogicMessageHost",
+                OwnFolderProjects = "BLogicMessageHost: Scripts",
+            },
         },
     };
+}
+
+public class OwnFolderRoute
+{
+    public string Project { get; set; } = "";
+    public string Folder { get; set; } = "";
+    public List<string> ExtraFolders { get; set; } = new();
 }
 
 public class BuildArtifact

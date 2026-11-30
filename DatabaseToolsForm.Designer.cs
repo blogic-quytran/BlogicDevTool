@@ -168,7 +168,7 @@ partial class DatabaseToolsForm
         // 
         // grpZipFile
         // 
-        grpZipFile.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        grpZipFile.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         grpZipFile.Controls.Add(lblZipPath);
         grpZipFile.Controls.Add(txtZipPath);
         grpZipFile.Controls.Add(btnBrowseZip);
@@ -176,7 +176,7 @@ partial class DatabaseToolsForm
         grpZipFile.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
         grpZipFile.Location = new Point(8, 6);
         grpZipFile.Name = "grpZipFile";
-        grpZipFile.Size = new Size(856, 64);
+        grpZipFile.Size = new Size(600, 64);
         grpZipFile.TabIndex = 0;
         grpZipFile.TabStop = false;
         grpZipFile.Text = "ZIP File";
@@ -198,14 +198,14 @@ partial class DatabaseToolsForm
         txtZipPath.Location = new Point(72, 25);
         txtZipPath.Name = "txtZipPath";
         txtZipPath.ReadOnly = true;
-        txtZipPath.Size = new Size(640, 23);
+        txtZipPath.Size = new Size(384, 23);
         txtZipPath.TabIndex = 1;
         // 
         // btnBrowseZip
         // 
         btnBrowseZip.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnBrowseZip.Font = new Font("Segoe UI", 9F);
-        btnBrowseZip.Location = new Point(719, 25);
+        btnBrowseZip.Location = new Point(463, 25);
         btnBrowseZip.Name = "btnBrowseZip";
         btnBrowseZip.Size = new Size(85, 26);
         btnBrowseZip.TabIndex = 2;
@@ -217,7 +217,7 @@ partial class DatabaseToolsForm
         // 
         btnOpenZipFolder.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnOpenZipFolder.Font = new Font("Segoe UI", 9F);
-        btnOpenZipFolder.Location = new Point(808, 25);
+        btnOpenZipFolder.Location = new Point(552, 25);
         btnOpenZipFolder.Name = "btnOpenZipFolder";
         btnOpenZipFolder.Size = new Size(32, 26);
         btnOpenZipFolder.TabIndex = 3;
@@ -227,12 +227,12 @@ partial class DatabaseToolsForm
         // 
         // grpBakList
         // 
-        grpBakList.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        grpBakList.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left;
         grpBakList.Controls.Add(lvwBakFiles);
         grpBakList.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
         grpBakList.Location = new Point(8, 78);
         grpBakList.Name = "grpBakList";
-        grpBakList.Size = new Size(856, 148);
+        grpBakList.Size = new Size(600, 250);
         grpBakList.TabIndex = 1;
         grpBakList.TabStop = false;
         grpBakList.Text = ".bak files found in ZIP";
@@ -247,7 +247,7 @@ partial class DatabaseToolsForm
         lvwBakFiles.Location = new Point(3, 19);
         lvwBakFiles.MultiSelect = false;
         lvwBakFiles.Name = "lvwBakFiles";
-        lvwBakFiles.Size = new Size(850, 126);
+        lvwBakFiles.Size = new Size(594, 228);
         lvwBakFiles.TabIndex = 0;
         lvwBakFiles.UseCompatibleStateImageBehavior = false;
         lvwBakFiles.View = View.Details;
@@ -256,28 +256,28 @@ partial class DatabaseToolsForm
         // colBakName
         // 
         colBakName.Text = "File name";
-        colBakName.Width = 220;
-        // 
+        colBakName.Width = 180;
+        //
         // colBakPathInZip
-        // 
+        //
         colBakPathInZip.Text = "Path in ZIP";
-        colBakPathInZip.Width = 480;
-        // 
+        colBakPathInZip.Width = 300;
+        //
         // colBakSize
-        // 
+        //
         colBakSize.Text = "Size";
-        colBakSize.Width = 120;
+        colBakSize.Width = 90;
         // 
         // grpBakDirect
         // 
-        grpBakDirect.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        grpBakDirect.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         grpBakDirect.Controls.Add(lblBakDirectPath);
         grpBakDirect.Controls.Add(txtBakDirectPath);
         grpBakDirect.Controls.Add(btnBrowseBakDirect);
         grpBakDirect.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-        grpBakDirect.Location = new Point(8, 232);
+        grpBakDirect.Location = new Point(8, 335);
         grpBakDirect.Name = "grpBakDirect";
-        grpBakDirect.Size = new Size(856, 55);
+        grpBakDirect.Size = new Size(600, 55);
         grpBakDirect.TabIndex = 6;
         grpBakDirect.TabStop = false;
         grpBakDirect.Text = "Or select .bak file directly";
@@ -298,7 +298,7 @@ partial class DatabaseToolsForm
         txtBakDirectPath.Font = new Font("Segoe UI", 9F);
         txtBakDirectPath.Location = new Point(72, 22);
         txtBakDirectPath.Name = "txtBakDirectPath";
-        txtBakDirectPath.Size = new Size(676, 23);
+        txtBakDirectPath.Size = new Size(420, 23);
         txtBakDirectPath.TabIndex = 1;
         txtBakDirectPath.TextChanged += txtBakDirectPath_TextChanged;
         // 
@@ -306,7 +306,7 @@ partial class DatabaseToolsForm
         // 
         btnBrowseBakDirect.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnBrowseBakDirect.Font = new Font("Segoe UI", 9F);
-        btnBrowseBakDirect.Location = new Point(755, 21);
+        btnBrowseBakDirect.Location = new Point(499, 21);
         btnBrowseBakDirect.Name = "btnBrowseBakDirect";
         btnBrowseBakDirect.Size = new Size(89, 26);
         btnBrowseBakDirect.TabIndex = 2;
@@ -316,7 +316,7 @@ partial class DatabaseToolsForm
         // 
         // grpZipRestoreInfo
         // 
-        grpZipRestoreInfo.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        grpZipRestoreInfo.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         grpZipRestoreInfo.Controls.Add(lblDbNameZ);
         grpZipRestoreInfo.Controls.Add(cboDbNameZ);
         grpZipRestoreInfo.Controls.Add(btnLoginZ);
@@ -328,9 +328,9 @@ partial class DatabaseToolsForm
         grpZipRestoreInfo.Controls.Add(rbMailZ);
         grpZipRestoreInfo.Controls.Add(chkClearMailData);
         grpZipRestoreInfo.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-        grpZipRestoreInfo.Location = new Point(8, 294);
+        grpZipRestoreInfo.Location = new Point(8, 397);
         grpZipRestoreInfo.Name = "grpZipRestoreInfo";
-        grpZipRestoreInfo.Size = new Size(856, 155);
+        grpZipRestoreInfo.Size = new Size(600, 155);
         grpZipRestoreInfo.TabIndex = 2;
         grpZipRestoreInfo.TabStop = false;
         grpZipRestoreInfo.Text = "Restore Settings";
@@ -351,7 +351,7 @@ partial class DatabaseToolsForm
         cboDbNameZ.Font = new Font("Segoe UI", 9F);
         cboDbNameZ.Location = new Point(110, 27);
         cboDbNameZ.Name = "cboDbNameZ";
-        cboDbNameZ.Size = new Size(638, 23);
+        cboDbNameZ.Size = new Size(382, 23);
         cboDbNameZ.TabIndex = 0;
         cboDbNameZ.TextChanged += cboDbNameZ_TextChanged;
         // 
@@ -359,7 +359,7 @@ partial class DatabaseToolsForm
         // 
         btnLoginZ.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnLoginZ.Font = new Font("Segoe UI", 9F);
-        btnLoginZ.Location = new Point(755, 25);
+        btnLoginZ.Location = new Point(499, 25);
         btnLoginZ.Name = "btnLoginZ";
         btnLoginZ.Size = new Size(89, 26);
         btnLoginZ.TabIndex = 1;
@@ -383,7 +383,7 @@ partial class DatabaseToolsForm
         txtDataPathZ.Font = new Font("Segoe UI", 9F);
         txtDataPathZ.Location = new Point(110, 62);
         txtDataPathZ.Name = "txtDataPathZ";
-        txtDataPathZ.Size = new Size(734, 23);
+        txtDataPathZ.Size = new Size(478, 23);
         txtDataPathZ.TabIndex = 1;
         txtDataPathZ.TextChanged += txtDataPathZ_TextChanged;
         // 
@@ -451,9 +451,9 @@ partial class DatabaseToolsForm
         grpSqlPreviewZ.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         grpSqlPreviewZ.Controls.Add(txtSqlPreviewZ);
         grpSqlPreviewZ.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-        grpSqlPreviewZ.Location = new Point(8, 456);
+        grpSqlPreviewZ.Location = new Point(616, 6);
         grpSqlPreviewZ.Name = "grpSqlPreviewZ";
-        grpSqlPreviewZ.Size = new Size(856, 101);
+        grpSqlPreviewZ.Size = new Size(248, 546);
         grpSqlPreviewZ.TabIndex = 3;
         grpSqlPreviewZ.TabStop = false;
         grpSqlPreviewZ.Text = "SQL Preview";
@@ -468,7 +468,7 @@ partial class DatabaseToolsForm
         txtSqlPreviewZ.Multiline = true;
         txtSqlPreviewZ.Name = "txtSqlPreviewZ";
         txtSqlPreviewZ.ScrollBars = ScrollBars.Vertical;
-        txtSqlPreviewZ.Size = new Size(850, 79);
+        txtSqlPreviewZ.Size = new Size(242, 524);
         txtSqlPreviewZ.TabIndex = 0;
         // 
         // lblZipRestoreStatus
@@ -478,7 +478,7 @@ partial class DatabaseToolsForm
         lblZipRestoreStatus.ForeColor = Color.DarkGray;
         lblZipRestoreStatus.Location = new Point(8, 564);
         lblZipRestoreStatus.Name = "lblZipRestoreStatus";
-        lblZipRestoreStatus.Size = new Size(640, 22);
+        lblZipRestoreStatus.Size = new Size(600, 22);
         lblZipRestoreStatus.TabIndex = 4;
         lblZipRestoreStatus.Text = "Ready.";
         // 

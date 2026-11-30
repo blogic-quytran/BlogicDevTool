@@ -19,6 +19,18 @@ Looks a card transaction up and shows the Merchant DB row next to what the termi
 
 The terminal is busy for a few seconds during a check: do not use it while a payment is running on it.
 
+## Build tab → Own Folder (projects packaged on their own)
+
+A config copies every changed project of its solution into ONE folder (Server → `Server\bin`). A project that ships
+on its own - e.g. the Windows service `BLogicMessageHost` with its `Scripts\` - goes in **Own Folder**:
+
+- Format `Project[=Folder][: Extra1, Extra2]`, entries separated by `;`. Example (Server config):
+  `BLogicMessageHost: Scripts` → `<Output Base>\BLogicMessageHost\` = exe + exe.config + the whole `Scripts\`.
+- The folder is relative to Output Base (default = project name); `Clean first` empties it like the other outputs.
+- The project is then left out of the config's normal folder and of `Copy To`. With `Filter by Git Diff` it is
+  packaged only when it changed; its extra folders are copied whole (a deploy needs every script), not git-filtered.
+- Empty = the old behaviour.
+
 ## IIS Manager → Payment Gateway (TSYS Staging / Production)
 
 Switches the local BLogic Payment Service between TSYS **Staging (UAT)** and **Production**. Test PCs only: in-store

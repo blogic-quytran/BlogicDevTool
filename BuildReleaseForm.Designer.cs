@@ -36,6 +36,8 @@ partial class BuildReleaseForm
     private Label lblOutPreview;
     private Label lblExtraFolders;
     private TextBox txtExtraFolders;
+    private Label lblOwnFolder;
+    private TextBox txtOwnFolder;
     private Label lblRedistribute;
     private Button btnRedistribute;
     private CheckBox chkFilterGit;
@@ -106,6 +108,8 @@ partial class BuildReleaseForm
         lblOutPreview = new Label();
         lblExtraFolders = new Label();
         txtExtraFolders = new TextBox();
+        lblOwnFolder = new Label();
+        txtOwnFolder = new TextBox();
         lblRedistribute = new Label();
         btnRedistribute = new Button();
         chkFilterGit = new CheckBox();
@@ -306,9 +310,10 @@ partial class BuildReleaseForm
         pnlList.Controls.Add(btnCheckAll);
         pnlList.Controls.Add(btnUncheckAll);
         pnlList.Controls.Add(clbConfigs);
+        pnlList.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left;
         pnlList.Location = new Point(8, 115);
         pnlList.Name = "pnlList";
-        pnlList.Size = new Size(380, 329);
+        pnlList.Size = new Size(380, 491);
         pnlList.TabIndex = 1;
         // 
         // btnAdd
@@ -378,9 +383,10 @@ partial class BuildReleaseForm
         clbConfigs.CheckOnClick = true;
         clbConfigs.Font = new Font("Segoe UI", 9.5F);
         clbConfigs.IntegralHeight = false;
+        clbConfigs.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         clbConfigs.Location = new Point(8, 44);
         clbConfigs.Name = "clbConfigs";
-        clbConfigs.Size = new Size(360, 280);
+        clbConfigs.Size = new Size(360, 437);
         clbConfigs.TabIndex = 4;
         clbConfigs.ItemCheck += clbConfigs_ItemCheck;
         clbConfigs.SelectedIndexChanged += clbConfigs_SelectedIndexChanged;
@@ -403,10 +409,13 @@ partial class BuildReleaseForm
         pnlDetail.Controls.Add(txtExtraFolders);
         pnlDetail.Controls.Add(lblRedistribute);
         pnlDetail.Controls.Add(btnRedistribute);
+        pnlDetail.Controls.Add(lblOwnFolder);
+        pnlDetail.Controls.Add(txtOwnFolder);
         pnlDetail.Controls.Add(btnSaveConfig);
+        pnlDetail.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left;
         pnlDetail.Location = new Point(394, 115);
         pnlDetail.Name = "pnlDetail";
-        pnlDetail.Size = new Size(478, 329);
+        pnlDetail.Size = new Size(478, 491);
         pnlDetail.TabIndex = 2;
         // 
         // lblName
@@ -537,7 +546,25 @@ partial class BuildReleaseForm
         btnRedistribute.TextAlign = ContentAlignment.MiddleLeft;
         btnRedistribute.UseVisualStyleBackColor = true;
         btnRedistribute.Click += btnRedistribute_Click;
-        // 
+        //
+        // lblOwnFolder
+        //
+        lblOwnFolder.Location = new Point(8, 220);
+        lblOwnFolder.Name = "lblOwnFolder";
+        lblOwnFolder.Size = new Size(95, 20);
+        lblOwnFolder.TabIndex = 18;
+        lblOwnFolder.Text = "Own Folder:";
+        lblOwnFolder.TextAlign = ContentAlignment.MiddleLeft;
+        //
+        // txtOwnFolder
+        //
+        txtOwnFolder.Location = new Point(108, 218);
+        txtOwnFolder.Name = "txtOwnFolder";
+        txtOwnFolder.PlaceholderText = "e.g. BLogicMessageHost: Scripts";
+        txtOwnFolder.Size = new Size(360, 23);
+        txtOwnFolder.TabIndex = 19;
+        txtOwnFolder.TextChanged += txtOwnFolder_TextChanged;
+        //
         // chkFilterGit
         // 
         chkFilterGit.AutoSize = true;
@@ -557,7 +584,7 @@ partial class BuildReleaseForm
         btnSaveConfig.FlatStyle = FlatStyle.Flat;
         btnSaveConfig.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
         btnSaveConfig.ForeColor = Color.White;
-        btnSaveConfig.Location = new Point(108, 228);
+        btnSaveConfig.Location = new Point(108, 258);
         btnSaveConfig.Name = "btnSaveConfig";
         btnSaveConfig.Size = new Size(260, 36);
         btnSaveConfig.TabIndex = 14;
@@ -574,7 +601,8 @@ partial class BuildReleaseForm
         pnlActions.Controls.Add(chkCleanFirst);
         pnlActions.Controls.Add(chkZipOutput);
         pnlActions.Controls.Add(lblStatus);
-        pnlActions.Location = new Point(8, 448);
+        pnlActions.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        pnlActions.Location = new Point(8, 610);
         pnlActions.Name = "pnlActions";
         pnlActions.Size = new Size(864, 57);
         pnlActions.TabIndex = 3;
@@ -663,11 +691,12 @@ partial class BuildReleaseForm
         txtLog.BackColor = Color.FromArgb(30, 30, 30);
         txtLog.Font = new Font("Consolas", 9F);
         txtLog.ForeColor = Color.Gainsboro;
-        txtLog.Location = new Point(8, 504);
+        txtLog.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+        txtLog.Location = new Point(880, 8);
         txtLog.Name = "txtLog";
         txtLog.ReadOnly = true;
         txtLog.ScrollBars = RichTextBoxScrollBars.Both;
-        txtLog.Size = new Size(864, 165);
+        txtLog.Size = new Size(472, 659);
         txtLog.TabIndex = 4;
         txtLog.WordWrap = false;
         // 
@@ -681,7 +710,7 @@ partial class BuildReleaseForm
         Controls.Add(pnlActions);
         Controls.Add(txtLog);
         Name = "BuildReleaseForm";
-        Size = new Size(880, 675);
+        Size = new Size(1360, 675);
         pnlGlobal.ResumeLayout(false);
         pnlGlobal.PerformLayout();
         pnlList.ResumeLayout(false);

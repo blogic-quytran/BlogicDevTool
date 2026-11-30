@@ -508,6 +508,7 @@ public partial class BuildReleaseForm : UserControl
                 cboEngine.SelectedIndex = 0;
                 txtOutFolder.Text = "";
                 txtExtraFolders.Text = "";
+                txtOwnFolder.Text = "";
                 btnRedistribute.Text = "(none)";
                 lblOutPreview.Text = "";
                 UpdateDetailEnabled();
@@ -520,6 +521,7 @@ public partial class BuildReleaseForm : UserControl
             if (cboEngine.SelectedIndex < 0) cboEngine.SelectedIndex = 0;
             txtOutFolder.Text = c.OutputFolderName;
             txtExtraFolders.Text = string.Join(", ", c.ExtraFolders ?? new List<string>());
+            txtOwnFolder.Text = c.OwnFolderProjects ?? "";
             UpdateRedistributeButtonText();
             UpdatePreview();
             UpdateDetailEnabled();
@@ -538,6 +540,7 @@ public partial class BuildReleaseForm : UserControl
         c.BuildEngine = EngineFromDisplay(cboEngine.SelectedItem?.ToString());
         c.OutputFolderName = txtOutFolder.Text.Trim();
         c.ExtraFolders = ParseExtraFolders(txtExtraFolders.Text);
+        c.OwnFolderProjects = txtOwnFolder.Text.Trim();
 
         UpdatePreview();
     }
@@ -579,6 +582,7 @@ public partial class BuildReleaseForm : UserControl
         cboEngine.Enabled = on;
         txtOutFolder.Enabled = on;
         txtExtraFolders.Enabled = on;
+        txtOwnFolder.Enabled = on;
         btnRedistribute.Enabled = on;
         btnBrowseSln.Enabled = on;
         btnSaveConfig.Enabled = !_isBusy;
@@ -656,6 +660,7 @@ public partial class BuildReleaseForm : UserControl
     private void cboEngine_SelectedIndexChanged(object? sender, EventArgs e) => SaveDetailToConfig();
     private void txtOutFolder_TextChanged(object? sender, EventArgs e) => SaveDetailToConfig();
     private void txtExtraFolders_TextChanged(object? sender, EventArgs e) => SaveDetailToConfig();
+    private void txtOwnFolder_TextChanged(object? sender, EventArgs e) => SaveDetailToConfig();
 
     // ── Browse buttons ──
 
@@ -746,6 +751,7 @@ public partial class BuildReleaseForm : UserControl
             AppendLog($"  → Would build all {projects.Count} project(s):");
         }
 
+        var routes = c.GetOwnFolderRoutes();
         foreach (var p in targetProjects)
         {
             AppendLog($"     • {Path.GetFileNameWithoutExtension(p)}");
@@ -753,6 +759,12 @@ public partial class BuildReleaseForm : UserControl
             {
                 var tfm = string.IsNullOrEmpty(a.TargetFramework) ? "" : $"  [{a.TargetFramework}]";
                 AppendLog($"        → {Path.GetFileName(a.OutputDllPath)}{tfm}");
+            }
+            var route = FindOwnFolderRoute(routes, p);
+            if (route != null)
+            {
+                var extras = route.ExtraFolders.Count > 0 ? $" + {string.Join(", ", route.ExtraFolders)}" : "";
+                AppendLog($"        ⇒ own folder: {OwnFolderPath(route) ?? route.Folder + " (invalid: not under Output Base)"}{extras}");
             }
         }
         foreach (var dest in BuildFullOutputPaths(c))
@@ -802,6 +814,10 @@ public partial class BuildReleaseForm : UserControl
             if (_cleanOutputFirst)
                 await Task.Run(() => CleanDestinations(targets));
 
+            var startedAt = DateTime.Now;
+            var totalWatch = System.Diagnostics.Stopwatch.StartNew();
+            var rows = new List<BuildRunRow>();
+
             int idx = 0;
             string? failedName = null;
             foreach (var c in targets)
@@ -810,26 +826,39 @@ public partial class BuildReleaseForm : UserControl
                 AppendLog($"\n══════════════════════════════════════════════");
                 AppendLog($" [{idx}/{targets.Count}] {c.Name}   [{_configuration}]");
                 AppendLog($"══════════════════════════════════════════════");
+                _runFiles = 0;
+                _runSkipped = false;
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                bool ok;
                 try
                 {
-                    var ok = await BuildOneAsync(c);
-                    if (!ok) { failedName = c.Name; break; }
+                    ok = await BuildOneAsync(c);
                 }
                 catch (Exception ex)
                 {
-                    failedName = c.Name;
+                    ok = false;
                     AppendLog($"✘ Unhandled: {ex.Message}");
-                    break;
                 }
+                watch.Stop();
+                var status = !ok ? BuildRunStatus.Failed
+                    : _runSkipped ? BuildRunStatus.Skipped
+                    : BuildRunStatus.Ok;
+                rows.Add(new BuildRunRow(c.Name, status, _runFiles, watch.Elapsed));
+                if (!ok) { failedName = c.Name; break; }
             }
+            foreach (var c in targets.Skip(idx))
+                rows.Add(new BuildRunRow(c.Name, BuildRunStatus.NotRun, 0, null));
 
             if (failedName == null)
             {
                 AppendLog($"\n✔ All {targets.Count} build(s) completed.");
                 if (_zipAfterBuild)
                     ZipOutputBase();
+                totalWatch.Stop();
+                ShowBuildSummary(rows, startedAt, totalWatch.Elapsed);
                 ShowResultBanner(true, new List<string>());
-                SetStatus("✔ Build complete.", Color.DarkGreen);
+                SetStatus($"✔ Build complete — {rows.Sum(r => r.Files)} file(s), "
+                    + FormatElapsed(totalWatch.Elapsed), Color.DarkGreen);
             }
             else
             {
@@ -840,6 +869,8 @@ public partial class BuildReleaseForm : UserControl
                     AppendLog($"  ⏭ {remaining} remaining config(s) not built.");
                 if (_zipAfterBuild)
                     AppendLog($"  ⏭ Skipping zip — build failed.");
+                totalWatch.Stop();
+                ShowBuildSummary(rows, startedAt, totalWatch.Elapsed);
                 ShowResultBanner(false, new List<string> { failedName });
                 SetStatus($"✘ Build stopped: '{failedName}' failed.", Color.DarkRed);
             }
@@ -887,6 +918,7 @@ public partial class BuildReleaseForm : UserControl
             if (targetProjects.Count == 0)
             {
                 AppendLog($"  ⚠ No projects affected — skipping build & copy.");
+                _runSkipped = true;
                 return true;
             }
         }
@@ -945,12 +977,24 @@ public partial class BuildReleaseForm : UserControl
             AppendLog($"  ⚠ Could not save build log: {logEx.Message}");
         }
 
+        var routes = c.GetOwnFolderRoutes();
         var allArts = new List<BuildArtifact>();
+        var routedArts = new List<(OwnFolderRoute Route, List<BuildArtifact> Arts)>();
         foreach (var p in targetProjects)
-            allArts.AddRange(BuildHelper.ResolveOutputDlls(p, _configuration));
+        {
+            var arts = BuildHelper.ResolveOutputDlls(p, _configuration);
+            var route = FindOwnFolderRoute(routes, p);
+            if (route == null) allArts.AddRange(arts);
+            else routedArts.Add((route, arts));
+        }
 
         var exts = _copyExtensions.Count > 0 ? _copyExtensions
             : new List<string> { ".dll", ".exe", ".pdb", ".xml", ".exe.config" };
+
+        foreach (var (route, arts) in routedArts)
+        {
+            if (!CopyOwnFolder(route, arts, exts)) return false;
+        }
 
         foreach (var outPath in destPaths)
         {
@@ -964,6 +1008,7 @@ public partial class BuildReleaseForm : UserControl
 
             AppendLog($"  Copying artifacts (extensions: {string.Join(", ", exts)})...");
             var copied = BuildHelper.CopyArtifacts(allArts, outPath, exts, msg => AppendLog($"    {msg}"));
+            _runFiles += copied;
             AppendLog($"  ✔ Copied {copied} file(s).");
 
             if (c.ExtraFolders != null && c.ExtraFolders.Count > 0)
@@ -978,6 +1023,7 @@ public partial class BuildReleaseForm : UserControl
                 var extraCopied = BuildHelper.CopyExtraFolders(
                     allArts, c.ExtraFolders, extraDest, extraFolderFilter,
                     msg => AppendLog($"    {msg}"));
+                _runFiles += extraCopied;
                 AppendLog($"  ✔ Extra folders: {extraCopied} file(s).");
             }
         }
@@ -1028,6 +1074,7 @@ public partial class BuildReleaseForm : UserControl
                     AppendLog($"    → {target.Name}: {targetPath}");
                     var rCopied = BuildHelper.CopyArtifacts(
                         allArts, targetPath, exts, msg => AppendLog($"      {msg}"));
+                    _runFiles += rCopied;
                     AppendLog($"    ✔ Copied {rCopied} file(s) to '{target.Name}'.");
 
                     if (c.ExtraFolders != null && c.ExtraFolders.Count > 0)
@@ -1036,6 +1083,7 @@ public partial class BuildReleaseForm : UserControl
                         var rExtra = BuildHelper.CopyExtraFolders(
                             allArts, c.ExtraFolders, rExtraDest, extraFolderFilter,
                             msg => AppendLog($"      {msg}"));
+                        _runFiles += rExtra;
                         AppendLog($"    ✔ Extra folders to '{target.Name}': {rExtra} file(s).");
                     }
                 }
@@ -1104,6 +1152,48 @@ public partial class BuildReleaseForm : UserControl
         return (owning.ToList(), changedFull);
     }
 
+    private static OwnFolderRoute? FindOwnFolderRoute(List<OwnFolderRoute> routes, string projectPath)
+    {
+        var name = Path.GetFileNameWithoutExtension(projectPath);
+        return routes.FirstOrDefault(r => r.Project.Equals(name, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>Null for an absolute or "..": Clean first empties this folder, so it must stay under Output Base.</summary>
+    private string? OwnFolderPath(OwnFolderRoute route)
+    {
+        if (string.IsNullOrWhiteSpace(_outputBasePath) || Path.IsPathRooted(route.Folder)
+            || route.Folder.Split(Path.DirectorySeparatorChar).Contains("..")) return null;
+        return Path.Combine(_outputBasePath, route.Folder);
+    }
+
+    // Extra folders go in WHOLE (e.g. every deploy script), not only the git-changed files.
+    private bool CopyOwnFolder(OwnFolderRoute route, List<BuildArtifact> arts, IReadOnlyList<string> exts)
+    {
+        var dest = OwnFolderPath(route);
+        if (dest == null)
+        {
+            AppendLog($"  ✘ Own folder '{route.Folder}' of {route.Project} must be relative to Output Base.");
+            return false;
+        }
+        AppendLog($"\n  Own folder ({route.Project}) → {dest}");
+        try { Directory.CreateDirectory(dest); }
+        catch (Exception ex)
+        {
+            AppendLog($"  ✘ Cannot create output folder: {ex.Message}");
+            return false;
+        }
+        var copied = BuildHelper.CopyArtifacts(arts, dest, exts, msg => AppendLog($"    {msg}"));
+        _runFiles += copied;
+        AppendLog($"  ✔ Copied {copied} file(s).");
+        if (route.ExtraFolders.Count > 0)
+        {
+            var extra = BuildHelper.CopyExtraFolders(arts, route.ExtraFolders, dest, null, msg => AppendLog($"    {msg}"));
+            _runFiles += extra;
+            AppendLog($"  ✔ Extra folders: {extra} file(s).");
+        }
+        return true;
+    }
+
     /// <summary>
     /// Empties every destination folder this run will write to — each target config's
     /// own output folder plus any redistribute-target folders — exactly once, BEFORE
@@ -1142,6 +1232,8 @@ public partial class BuildReleaseForm : UserControl
         {
             foreach (var dest in BuildFullOutputPaths(c))
                 AddDestination(dest, c.ExtraFolders);
+            foreach (var route in c.GetOwnFolderRoutes())
+                AddFull(OwnFolderPath(route));
             foreach (var name in c.RedistributeTo ?? new List<string>())
             {
                 var t = _configs.FirstOrDefault(x =>
@@ -1316,4 +1408,47 @@ public partial class BuildReleaseForm : UserControl
     }
 
     private void ClearLog() => _log.Clear();
+
+    // Per-config tallies for the end-of-run summary, reset before each BuildOneAsync.
+    private int _runFiles;
+    private bool _runSkipped;
+
+    private enum BuildRunStatus { Ok, Skipped, Failed, NotRun }
+
+    private sealed record BuildRunRow(string Name, BuildRunStatus Status, int Files, TimeSpan? Elapsed);
+
+    private static string FormatElapsed(TimeSpan t) =>
+        t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"mm\:ss");
+
+    /// <summary>One line per config — status, files copied, wall-clock time — then the
+    /// run totals, so the outcome reads without scrolling back through the build log.</summary>
+    private void ShowBuildSummary(IReadOnlyList<BuildRunRow> rows, DateTime startedAt, TimeSpan total)
+    {
+        var nameWidth = Math.Max(10, rows.Max(r => r.Name.Length));
+        AppendLog($"\n══════════════ BUILD SUMMARY ══════════════");
+        AppendLog($"  Started {startedAt:HH:mm:ss}  ·  Finished {DateTime.Now:HH:mm:ss}  ·  Total {FormatElapsed(total)}");
+        AppendLog("");
+        foreach (var r in rows)
+        {
+            var name = r.Name.PadRight(nameWidth);
+            var time = r.Elapsed is { } e ? FormatElapsed(e) : "";
+            AppendLog(r.Status switch
+            {
+                BuildRunStatus.Ok      => $"  ✔ {name}  {r.Files,5} file(s)   {time}",
+                BuildRunStatus.Skipped => $"  ⚠ {name}  {"no changes — skipped",-20}  {time}",
+                BuildRunStatus.Failed  => $"  ✘ {name}  {"FAILED",-20}  {time}",
+                _                      => $"  ⏭ {name}  not built",
+            });
+        }
+        int ok = rows.Count(r => r.Status == BuildRunStatus.Ok);
+        int skipped = rows.Count(r => r.Status == BuildRunStatus.Skipped);
+        int failed = rows.Count(r => r.Status == BuildRunStatus.Failed);
+        int notRun = rows.Count(r => r.Status == BuildRunStatus.NotRun);
+        var parts = new List<string> { $"{ok} complete" };
+        if (skipped > 0) parts.Add($"{skipped} skipped");
+        if (failed > 0) parts.Add($"{failed} failed");
+        if (notRun > 0) parts.Add($"{notRun} not built");
+        AppendLog("");
+        AppendLog($"  Projects: {string.Join(" · ", parts)}   |   Files copied: {rows.Sum(r => r.Files)}");
+    }
 }
