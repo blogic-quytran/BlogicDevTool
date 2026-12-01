@@ -166,7 +166,11 @@ public static class UpdateService
             throw;
         }
 
+        // A *.old still locked (another window of the tool running from it) cannot be deleted:
+        // back up under a fresh name instead of failing with "file already exists".
         TryDelete(oldPath);
+        if (File.Exists(oldPath))
+            oldPath = $"{exePath}.{DateTime.Now:yyyyMMddHHmmss}.old";
         File.Move(exePath, oldPath);
         try
         {
@@ -181,16 +185,21 @@ public static class UpdateService
         Process.Start(new ProcessStartInfo(exePath) { UseShellExecute = true, WorkingDirectory = dir });
     }
 
-    /// <summary>Removes the *.old exe left behind by the previous update. Call once at startup.</summary>
+    /// <summary>Removes the *.old exe(s) left behind by previous updates. Call once at startup.</summary>
     public static void CleanupPreviousUpdate()
     {
         if (Environment.ProcessPath is not { } exePath) return;
+        var dir = Path.GetDirectoryName(exePath)!;
+        var oldPattern = Path.GetFileName(exePath) + "*.old";   // X.exe.old and X.exe.<stamp>.old
         // The previous instance may still be shutting down for a moment.
         Task.Run(async () =>
         {
-            for (var i = 0; i < 10 && File.Exists(exePath + ".old"); i++)
+            for (var i = 0; i < 10; i++)
             {
-                TryDelete(exePath + ".old");
+                string[] olds;
+                try { olds = Directory.GetFiles(dir, oldPattern); } catch { return; }
+                if (olds.Length == 0) break;
+                foreach (var f in olds) TryDelete(f);
                 await Task.Delay(1000);
             }
             TryDelete(exePath + ".new");
