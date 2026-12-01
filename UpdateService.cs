@@ -166,20 +166,39 @@ public static class UpdateService
             throw;
         }
 
-        // A *.old still locked (another window of the tool running from it) cannot be deleted:
-        // back up under a fresh name instead of failing with "file already exists".
-        TryDelete(oldPath);
-        if (File.Exists(oldPath))
-            oldPath = $"{exePath}.{DateTime.Now:yyyyMMddHHmmss}.old";
-        File.Move(exePath, oldPath);
+        // The staging license proxy is a hidden copy of this exe that outlives the UI: left running
+        // it keeps the renamed *.old locked and every later update fails. Restart it from the new exe.
+        var restartProxy = LicenseProxy.GetRunning() != null;
+        if (restartProxy) await Task.Run(LicenseProxy.Stop);
         try
         {
-            File.Move(newPath, exePath);
+            // A *.old still locked (another window of the tool running from it) cannot be deleted:
+            // back up under a fresh name instead of failing with "file already exists".
+            TryDelete(oldPath);
+            if (File.Exists(oldPath))
+                oldPath = $"{exePath}.{DateTime.Now:yyyyMMddHHmmss}.old";
+            File.Move(exePath, oldPath);
+            try
+            {
+                File.Move(newPath, exePath);
+            }
+            catch
+            {
+                File.Move(oldPath, exePath); // put the running build back
+                throw;
+            }
         }
-        catch
+        finally
         {
-            File.Move(oldPath, exePath); // put the running build back
-            throw;
+            if (restartProxy)
+            {
+                try
+                {
+                    var s = PaymentGatewayStore.Load();
+                    await Task.Run(() => LicenseProxy.Start(s.ProxyPort, s.StagingLicenseUrl));
+                }
+                catch { /* the user can start it again from IIS Manager → Payment Gateway */ }
+            }
         }
 
         Process.Start(new ProcessStartInfo(exePath) { UseShellExecute = true, WorkingDirectory = dir });
@@ -208,7 +227,13 @@ public static class UpdateService
 
     private static void TryDelete(string path)
     {
-        try { if (File.Exists(path)) File.Delete(path); } catch { /* locked — retry next time */ }
+        try
+        {
+            if (!File.Exists(path)) return;
+            File.SetAttributes(path, FileAttributes.Normal);   // a read-only exe stays read-only once renamed
+            File.Delete(path);
+        }
+        catch { /* locked — retry next time */ }
     }
 
     private static Version Normalize(Version v) => new(v.Major, Math.Max(v.Minor, 0), Math.Max(v.Build, 0));
