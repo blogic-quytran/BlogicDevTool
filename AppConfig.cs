@@ -7,7 +7,14 @@ public sealed class AppConfig
 {
     public int Version { get; set; } = 1;
     public BuildSettings? Build { get; set; }
+    /// <summary>Legacy full mapping list (defaults + user rows). Read once by
+    /// <see cref="UnzipConfigStore"/> to seed <see cref="UnzipCustomMappings"/>, then cleared.
+    /// In the shipped default_config.json this section holds the release defaults.</summary>
     public List<UnzipFolderMapping>? UnzipMappings { get; set; }
+
+    /// <summary>Unzip mappings the user added; the defaults are never stored here, they always
+    /// come from the running exe so a new release updates them.</summary>
+    public List<UnzipFolderMapping>? UnzipCustomMappings { get; set; }
     public WebDavSettings? WebDav { get; set; }
     public List<IisEnvPreset>? IisEnvPresets { get; set; }
 
@@ -61,6 +68,31 @@ public static class AppConfigStore
                 TrySaveLocked(cfg);
             }
             return JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(value))!;
+        }
+    }
+
+    /// <summary>Applies a one-time in-place upgrade (persisted best-effort when
+    /// <paramref name="migrate"/> reports a change) and returns a copy of what
+    /// <paramref name="read"/> selects.</summary>
+    public static T Upgrade<T>(Func<AppConfig, bool> migrate, Func<AppConfig, T> read)
+    {
+        lock (Gate)
+        {
+            var cfg = LoadLocked();
+            if (migrate(cfg)) TrySaveLocked(cfg);
+            return JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(read(cfg)))!;
+        }
+    }
+
+    /// <summary>A copy of the unzip mappings shipped in this build's default_config.json
+    /// (null when the resource is missing or has none).</summary>
+    public static List<UnzipFolderMapping>? ShippedUnzipMappings()
+    {
+        lock (Gate)
+        {
+            var list = Defaults().UnzipMappings;
+            return list == null ? null
+                : JsonSerializer.Deserialize<List<UnzipFolderMapping>>(JsonSerializer.Serialize(list));
         }
     }
 
@@ -158,7 +190,7 @@ public static class AppConfigStore
     {
         var d = Defaults();
         cfg.Build ??= d.Build;
-        cfg.UnzipMappings ??= d.UnzipMappings;
+        // Unzip defaults are not copied in: UnzipConfigStore reads them from the exe every time.
         cfg.WebDav ??= d.WebDav;
         cfg.IisEnvPresets ??= d.IisEnvPresets;
         cfg.IisDefaultPaths ??= d.IisDefaultPaths;

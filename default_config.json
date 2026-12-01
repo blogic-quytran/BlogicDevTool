@@ -134,7 +134,14 @@
       "FolderName": "BLogicReportService",
       "DestinationPath": "C:\\Program Files (x86)\\BLogic Systems\\BLogic Service\\BLogicReportService"
     },
-    { "FolderName": "BLogic Merchant", "DestinationPath": "C:\\Program Files (x86)\\BLogic Systems\\BLogic Merchant" }
+    {
+      "FolderName": "BLogic Merchant",
+      "DestinationPath": "C:\\Program Files (x86)\\BLogic Systems\\BLogic Merchant"
+    },
+    {
+      "FolderName": "BLogicAutoGenerateReport",
+      "DestinationPath": "C:\\Program Files (x86)\\BLogic Systems\\BLogicAutoGenerateReport\\"
+    }
   ],
   "WebDav": {
     "BaseUrl": "http://192.168.1.194:8000/dav",

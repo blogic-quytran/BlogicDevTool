@@ -7,28 +7,80 @@ public class UnzipFolderMapping
     public string DestinationPath { get; set; } = "";
 }
 
-/// <summary>Unzip folder mappings, stored in the "UnzipMappings" section of <see cref="AppConfigStore"/>.</summary>
+/// <summary>Release defaults (read-only, always read from the running exe so an update refreshes
+/// them) + the user's own rows in <see cref="AppConfig.UnzipCustomMappings"/>, which updates never touch.</summary>
 public static class UnzipConfigStore
 {
-    /// <summary>Default mappings used when no config file exists yet.</summary>
-    private static List<UnzipFolderMapping> Defaults() => new()
+    /// <summary>Fallback when the embedded default_config.json is missing — keep in sync with it.</summary>
+    private static List<UnzipFolderMapping> BuiltInDefaults() => new()
     {
-        new() { FolderName = "POS",             DestinationPath = @"C:\Program Files (x86)\BLogic Systems\BLogic PointOfSale" },
-        new() { FolderName = "BO",              DestinationPath = @"C:\Program Files (x86)\BLogic Systems\BLogic POSDashboard" },
-        new() { FolderName = "BLogicConnector", DestinationPath = @"C:\Program Files (x86)\BLogic Systems\BLogicConnector" },
-        new() { FolderName = "Server",          DestinationPath = @"C:\inetpub\wwwroot\BLogicService" },
-        new() { FolderName = "BLogicReportService",     DestinationPath = @"C:\Program Files (x86)\BLogic Systems\BLogic Service\BLogicReportService" },
+        new() { FolderName = "POS",                      DestinationPath = @"C:\Program Files (x86)\BLogic Systems\BLogic PointOfSale" },
+        new() { FolderName = "BO",                       DestinationPath = @"C:\Program Files (x86)\BLogic Systems\BLogic POSDashboard" },
+        new() { FolderName = "BLogicConnector",          DestinationPath = @"C:\Program Files (x86)\BLogic Systems\BLogicConnector\bin" },
+        new() { FolderName = "Server",                   DestinationPath = @"C:\inetpub\wwwroot\BLogicService" },
+        new() { FolderName = "BLogicReportService",      DestinationPath = @"C:\Program Files (x86)\BLogic Systems\BLogic Service\BLogicReportService" },
         // Holds BLogic Payment Service / Merchant Manager / Merchant Service as the build lays them out.
-        new() { FolderName = "BLogic Merchant",         DestinationPath = @"C:\Program Files (x86)\BLogic Systems\BLogic Merchant" },
-        new() { FolderName = "BLogic Start Kiosk",      DestinationPath = @"C:\Program Files (x86)\BLogic Systems\BLogic Start Kiosk" },
+        new() { FolderName = "BLogic Merchant",          DestinationPath = @"C:\Program Files (x86)\BLogic Systems\BLogic Merchant" },
+        new() { FolderName = "BLogicAutoGenerateReport", DestinationPath = @"C:\Program Files (x86)\BLogic Systems\BLogicAutoGenerateReport\" },
     };
 
-    public static List<UnzipFolderMapping> Load()
+    /// <summary>Folder names earlier releases shipped as defaults but no longer do. Rows with these
+    /// names in an old config were defaults, not user rows, so the one-time migration drops them.</summary>
+    private static readonly string[] RetiredDefaultFolders =
     {
-        var list = AppConfigStore.Get(c => c.UnzipMappings, (c, v) => c.UnzipMappings = v, Defaults);
-        return list.Count > 0 ? list : Defaults();
+        "BLogic Start Kiosk",
+        "BLogic Merchant Service",
+        "BLogic Payment Service",
+        "Merchant",
+        "PaymentService",
+    };
+
+    /// <summary>Release defaults of the running build (always a fresh copy).</summary>
+    public static List<UnzipFolderMapping> Defaults()
+    {
+        var shipped = AppConfigStore.ShippedUnzipMappings();
+        return shipped is { Count: > 0 } ? shipped : BuiltInDefaults();
     }
 
-    public static void Save(List<UnzipFolderMapping> mappings) =>
-        AppConfigStore.Update(c => c.UnzipMappings = mappings);
+    /// <summary>Rows the user added, migrating an old full list on first call.</summary>
+    public static List<UnzipFolderMapping> LoadCustom()
+    {
+        var defaults = Defaults();
+        var custom = AppConfigStore.Upgrade(
+            cfg =>
+            {
+                if (cfg.UnzipCustomMappings != null) return false;
+                var known = new HashSet<string>(
+                    defaults.Select(d => Key(d.FolderName)).Concat(RetiredDefaultFolders.Select(Key)),
+                    StringComparer.OrdinalIgnoreCase);
+                cfg.UnzipCustomMappings = (cfg.UnzipMappings ?? new())
+                    .Where(m => !string.IsNullOrWhiteSpace(m.FolderName) && !known.Contains(Key(m.FolderName)))
+                    .ToList();
+                cfg.UnzipMappings = null; // superseded; defaults now come from the exe
+                return true;
+            },
+            cfg => cfg.UnzipCustomMappings ?? new List<UnzipFolderMapping>());
+
+        // A row named like a (newly added) default never overrides it.
+        var defaultKeys = new HashSet<string>(defaults.Select(d => Key(d.FolderName)), StringComparer.OrdinalIgnoreCase);
+        return custom.Where(m => !defaultKeys.Contains(Key(m.FolderName))).ToList();
+    }
+
+    /// <summary>Effective mappings used by deploy / rollback: defaults first, then user rows.</summary>
+    public static List<UnzipFolderMapping> Load() => Defaults().Concat(LoadCustom()).ToList();
+
+    /// <summary>Stores the user's rows only; defaults are never persisted.</summary>
+    public static void SaveCustom(List<UnzipFolderMapping> custom) =>
+        AppConfigStore.Update(c =>
+        {
+            c.UnzipCustomMappings = custom;
+            c.UnzipMappings = null;
+        });
+
+    public static bool IsDefaultFolder(string folderName) =>
+        Defaults().Any(d => string.Equals(Key(d.FolderName), Key(folderName), StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Comparison key for a ZIP folder name: '/' separators, no surrounding slashes or spaces.</summary>
+    public static string Key(string folderName) =>
+        (folderName ?? "").Trim().Replace('\\', '/').Trim('/');
 }

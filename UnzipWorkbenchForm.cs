@@ -22,6 +22,8 @@ public partial class UnzipWorkbenchForm : UserControl
         _profile = profile ?? SqlSessionStore.Current;
         InitializeComponent();
         _log = new RichLogBuffer(txtLog, LineColor);
+        dgvMappings.SelectionChanged += dgvMappings_SelectionChanged;
+        txtLog.TextChanged += txtLog_TextChanged;
         SqlSessionStore.ProfileChanged += OnSessionProfileChanged;
         Disposed += (_, _) =>
         {
@@ -179,26 +181,36 @@ public partial class UnzipWorkbenchForm : UserControl
     private void btnCloseSettings_Click(object sender, EventArgs e)
         => pnlSettings.Visible = false;
 
+    // Row.Tag marks a release-default row: read-only, not deletable, never saved.
+    private const string DefaultRowTag = "default";
+    private static readonly Color DefaultRowBack = Color.FromArgb(236, 239, 243);
+
+    private static bool IsDefaultRow(DataGridViewRow row) => Equals(row.Tag, DefaultRowTag);
+
     private void LoadConfigToGrid()
     {
-        var mappings = UnzipConfigStore.Load();
         dgvMappings.Rows.Clear();
-        foreach (var m in mappings)
+        foreach (var m in UnzipConfigStore.Defaults())
+        {
+            var row = dgvMappings.Rows[dgvMappings.Rows.Add(m.FolderName, m.DestinationPath)];
+            row.Tag = DefaultRowTag;
+            row.ReadOnly = true;
+            row.DefaultCellStyle.BackColor = DefaultRowBack;
+            row.DefaultCellStyle.ForeColor = Color.DimGray;
+            foreach (DataGridViewCell cell in row.Cells)
+                cell.ToolTipText = "Default mapping — updated with each release, cannot be edited or deleted.";
+        }
+        foreach (var m in UnzipConfigStore.LoadCustom())
             dgvMappings.Rows.Add(m.FolderName, m.DestinationPath);
+        lblSettingsNote.Text = "Grey rows are release defaults (read-only, updated with each release). " +
+                               "Use '+ Add Row' for your own folders:";
+        UpdateDeleteRowButton();
     }
 
-    private List<UnzipFolderMapping> ReadConfigFromGrid()
-    {
-        var list = new List<UnzipFolderMapping>();
-        foreach (DataGridViewRow row in dgvMappings.Rows)
-        {
-            var folder = row.Cells["colFolder"].Value?.ToString()?.Trim() ?? "";
-            var dest   = row.Cells["colDest"].Value?.ToString()?.Trim() ?? "";
-            if (!string.IsNullOrEmpty(folder) && !string.IsNullOrEmpty(dest))
-                list.Add(new UnzipFolderMapping { FolderName = folder, DestinationPath = dest });
-        }
-        return list;
-    }
+    private void dgvMappings_SelectionChanged(object? sender, EventArgs e) => UpdateDeleteRowButton();
+
+    private void UpdateDeleteRowButton() =>
+        btnDeleteRow.Enabled = dgvMappings.SelectedRows.Count > 0 && !IsDefaultRow(dgvMappings.SelectedRows[0]);
 
     private void btnAddRow_Click(object sender, EventArgs e)
     {
@@ -211,22 +223,63 @@ public partial class UnzipWorkbenchForm : UserControl
     private void btnDeleteRow_Click(object sender, EventArgs e)
     {
         if (dgvMappings.SelectedRows.Count == 0) return;
-        var idx = dgvMappings.SelectedRows[0].Index;
-        if (idx >= 0 && idx < dgvMappings.Rows.Count)
-            dgvMappings.Rows.RemoveAt(idx);
+        var row = dgvMappings.SelectedRows[0];
+        if (IsDefaultRow(row))
+        {
+            MessageBox.Show("Default mappings cannot be deleted.", "Delete Row",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+        dgvMappings.Rows.Remove(row);
     }
 
     private void btnSaveConfig_Click(object sender, EventArgs e)
     {
-        var mappings = ReadConfigFromGrid();
-        if (mappings.Count == 0)
+        dgvMappings.EndEdit();
+        var custom = new List<UnzipFolderMapping>();
+        var problems = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var rooted = new List<string>();
+
+        foreach (DataGridViewRow row in dgvMappings.Rows)
         {
-            MessageBox.Show("No configuration to save.", "Save Configuration",
+            if (IsDefaultRow(row)) continue;
+            var folder = row.Cells["colFolder"].Value?.ToString()?.Trim() ?? "";
+            var dest   = row.Cells["colDest"].Value?.ToString()?.Trim() ?? "";
+            if (folder.Length == 0 && dest.Length == 0) continue; // blank row → ignored
+
+            var n = row.Index + 1;
+            if (folder.Length == 0 || dest.Length == 0)
+                problems.Add($"Row {n}: both Folder Name and Extraction Path are required.");
+            else if (UnzipConfigStore.IsDefaultFolder(folder))
+                problems.Add($"Row {n}: '{folder}' is already a default mapping.");
+            else if (!seen.Add(UnzipConfigStore.Key(folder)))
+                problems.Add($"Row {n}: '{folder}' is listed more than once.");
+            else
+            {
+                if (Path.IsPathRooted(folder)) rooted.Add($"Row {n}: {folder}");
+                custom.Add(new UnzipFolderMapping { FolderName = folder, DestinationPath = dest });
+            }
+        }
+
+        if (problems.Count > 0)
+        {
+            MessageBox.Show("Nothing saved:\n\n" + string.Join("\n", problems), "Save Configuration",
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
-        UnzipConfigStore.Save(mappings);
-        MessageBox.Show("✔ Configuration saved successfully.", "Save Configuration",
+
+        // A disk path in "Folder Name" can never match a folder inside the ZIP.
+        if (rooted.Count > 0 && MessageBox.Show(
+                "Folder Name should be the folder's name inside the ZIP (e.g. 'BLogicAutoSettleForKiosk'), " +
+                "not a disk path — these rows will never match:\n\n" + string.Join("\n", rooted) +
+                "\n\nSave anyway?",
+                "Save Configuration", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+            return;
+
+        UnzipConfigStore.SaveCustom(custom);
+        LoadConfigToGrid();
+        MessageBox.Show($"✔ Configuration saved ({custom.Count} custom mapping(s)).", "Save Configuration",
             MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
@@ -331,7 +384,7 @@ public partial class UnzipWorkbenchForm : UserControl
         var sw = Stopwatch.StartNew();
         try
         {
-            _log.Clear();
+            ClearLog();
             SetBusy(true, $"Downloading {fileName}...");
             btnFromUrl.Text = "✖ Cancel";
             progressBar.Style = remoteLength != 0 ? ProgressBarStyle.Continuous : ProgressBarStyle.Marquee;
@@ -433,7 +486,8 @@ public partial class UnzipWorkbenchForm : UserControl
     {
         _loadedZipPath = zipPath;
         lstSqlFiles.Items.Clear();
-        txtSqlPreview.Clear();
+        ShowLogView();
+        _sqlEdits.Clear();   // edits belong to the previous ZIP's scripts
 
         try
         {
@@ -447,7 +501,7 @@ public partial class UnzipWorkbenchForm : UserControl
                 lstSqlFiles.Items.Add(entry.FullName);
             }
 
-            // Preselect the first entry so the preview fills in and Run works immediately.
+            // Preselect the first entry so Run works immediately; double-click opens it.
             if (lstSqlFiles.Items.Count > 0) lstSqlFiles.SelectedIndex = 0;
 
             SetStatus(lstSqlFiles.Items.Count == 0
@@ -462,24 +516,32 @@ public partial class UnzipWorkbenchForm : UserControl
         UpdateButtonStates();
     }
 
-    /// <summary>Reads one .sql entry out of the loaded ZIP on demand; any problem is shown
-    /// in the preview box instead of thrown, so selecting a file can never fail.</summary>
-    private string ReadSqlEntry(string entryFullName)
+    /// <summary>Reads one .sql entry out of the loaded ZIP on demand; on failure
+    /// <paramref name="text"/> holds the reason instead of throwing.</summary>
+    private bool TryReadSqlEntry(string entryFullName, out string text)
     {
         if (!File.Exists(_loadedZipPath))
-            return $"[ZIP not found]{Environment.NewLine}{_loadedZipPath}";
+        {
+            text = $"[ZIP not found]{Environment.NewLine}{_loadedZipPath}";
+            return false;
+        }
         try
         {
             using var archive = ZipFile.OpenRead(_loadedZipPath);
             var entry = archive.GetEntry(entryFullName);
             if (entry == null)
-                return $"[Entry no longer in the ZIP]{Environment.NewLine}{entryFullName}";
+            {
+                text = $"[Entry no longer in the ZIP]{Environment.NewLine}{entryFullName}";
+                return false;
+            }
             using var reader = new StreamReader(entry.Open());
-            return NormalizeNewlines(reader.ReadToEnd());
+            text = NormalizeNewlines(reader.ReadToEnd());
+            return true;
         }
         catch (Exception ex)
         {
-            return $"[Could not read]{Environment.NewLine}{entryFullName}{Environment.NewLine}{ex.Message}";
+            text = $"[Could not read]{Environment.NewLine}{entryFullName}{Environment.NewLine}{ex.Message}";
+            return false;
         }
     }
 
@@ -511,13 +573,145 @@ public partial class UnzipWorkbenchForm : UserControl
                     : m.Value; // leave Merchant / master / etc. as-is
             });
 
-    private void lstSqlFiles_SelectedIndexChanged(object sender, EventArgs e)
-    {
-        if (lstSqlFiles.SelectedItem is not string key) return;
+    // ── Shared log / SQL editor ───────────────────────────────────────────────
+    // txtLog shows the log; double-clicking a .sql file lends it to that script (editable).
+    // Meanwhile the log is parked as RTF and new log lines stay queued in the paused buffer.
 
-        txtSqlPreview.Text = ReadSqlEntry(key);
-        txtSqlPreview.SelectionStart = 0;
-        txtSqlPreview.ScrollToCaret();
+    private const string LogTitle = "Deployment / SQL Log";
+    private static readonly Color SqlForeColor = Color.FromArgb(220, 220, 170);
+    private static readonly Color LogForeColor = Color.Gainsboro;
+
+    private string? _sqlViewKey;          // entry shown in txtLog; null = log view
+    private string _parkedLogRtf = "";
+    private bool _loadingSqlView;         // programmatic text change, not a user edit
+    private bool _sqlDirty;               // user typed since the current script was loaded
+    /// <summary>Edited scripts by entry name; Run SQL uses these instead of the ZIP copy.</summary>
+    private readonly Dictionary<string, string> _sqlEdits = new(StringComparer.Ordinal);
+
+    private void lstSqlFiles_DoubleClick(object? sender, EventArgs e)
+    {
+        if (lstSqlFiles.SelectedItem is string key) ShowSqlView(key);
+    }
+
+    private void ShowSqlView(string key)
+    {
+        if (_sqlViewKey == null)
+        {
+            _log.Flush();
+            _log.Paused = true;
+            _parkedLogRtf = txtLog.Rtf ?? "";
+        }
+        else
+        {
+            StashSqlEdit();
+        }
+
+        _sqlViewKey = key;
+        LoadSqlIntoView(key);
+        grpLog.Text = "SQL: " + Path.GetFileName(key);
+        pnlSqlBar.Visible = true;
+        txtLog.Focus();
+    }
+
+    private void LoadSqlIntoView(string key)
+    {
+        bool readable = true;
+        if (!_sqlEdits.TryGetValue(key, out var text))
+            readable = TryReadSqlEntry(key, out text);
+
+        _loadingSqlView = true;
+        try
+        {
+            txtLog.ReadOnly = !readable;   // an error message is not a script to edit
+            txtLog.WordWrap = false;
+            txtLog.ScrollBars = RichTextBoxScrollBars.Both;
+            txtLog.Clear();
+            txtLog.Text = text;
+            txtLog.SelectAll();
+            txtLog.SelectionFont = txtLog.Font;
+            txtLog.SelectionColor = readable ? SqlForeColor : Color.Orange;
+            txtLog.Select(0, 0);
+            txtLog.ScrollToCaret();
+        }
+        finally { _loadingSqlView = false; }
+        _sqlDirty = false;
+        UpdateSqlBar();
+    }
+
+    private void ShowLogView()
+    {
+        if (_sqlViewKey == null) return;
+        StashSqlEdit();
+        _sqlViewKey = null;
+        _sqlDirty = false;
+
+        _loadingSqlView = true;
+        try
+        {
+            txtLog.ReadOnly = true;
+            txtLog.WordWrap = true;
+            txtLog.ScrollBars = RichTextBoxScrollBars.Vertical;
+            txtLog.Clear();
+            txtLog.SelectionColor = LogForeColor;
+            if (_parkedLogRtf.Length > 0) txtLog.Rtf = _parkedLogRtf;
+        }
+        finally { _loadingSqlView = false; }
+        _parkedLogRtf = "";
+        grpLog.Text = LogTitle;
+        pnlSqlBar.Visible = false;
+
+        _log.Paused = false;
+        _log.Flush();   // lines logged while the script was shown
+        txtLog.SelectionStart = txtLog.TextLength;
+        txtLog.ScrollToCaret();
+    }
+
+    /// <summary>Keeps the editor's text when the user changed it (RichTextBox hands back LF only).</summary>
+    private void StashSqlEdit()
+    {
+        if (_sqlViewKey != null && _sqlDirty)
+            _sqlEdits[_sqlViewKey] = NormalizeNewlines(txtLog.Text);
+    }
+
+    private bool IsSqlEdited(string key) => _sqlEdits.ContainsKey(key) || (_sqlViewKey == key && _sqlDirty);
+
+    private void UpdateSqlBar()
+    {
+        if (_sqlViewKey == null) return;
+        var edited = IsSqlEdited(_sqlViewKey);
+        lblSqlBar.Text = txtLog.ReadOnly
+            ? "⚠ Could not read this script."
+            : edited ? "● Edited — Run SQL uses this text (the ZIP is not changed)."
+                     : "Editable — changes are used by Run SQL (the ZIP is not changed).";
+        lblSqlBar.ForeColor = edited ? Color.DarkOrange : SystemColors.ControlText;
+        btnReloadSql.Enabled = edited;
+    }
+
+    private void txtLog_TextChanged(object? sender, EventArgs e)
+    {
+        if (_sqlViewKey == null || _loadingSqlView || _sqlDirty) return;
+        _sqlDirty = true;
+        UpdateSqlBar();
+    }
+
+    private void btnShowLog_Click(object? sender, EventArgs e) => ShowLogView();
+
+    private void btnReloadSql_Click(object? sender, EventArgs e)
+    {
+        if (_sqlViewKey is not string key) return;
+        if (MessageBox.Show($"Discard your edits and reload '{Path.GetFileName(key)}' from the ZIP?",
+                "Reload SQL", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            return;
+        _sqlEdits.Remove(key);
+        LoadSqlIntoView(key);
+    }
+
+    /// <summary>Switches back to the log first, so clearing never wipes a script being edited.</summary>
+    private void ClearLog()
+    {
+        if (InvokeRequired) { Invoke(ClearLog); return; }
+        ShowLogView();
+        _log.Clear();
     }
 
     // ── Run SQL ───────────────────────────────────────────────────────────────
@@ -546,7 +740,14 @@ public partial class UnzipWorkbenchForm : UserControl
             return;
         }
 
-        var sql = txtSqlPreview.Text;
+        // The edited text when the user changed the script, otherwise the ZIP copy.
+        if (_sqlViewKey == key) StashSqlEdit();
+        var edited = _sqlEdits.TryGetValue(key, out var sql);
+        if (!edited && !TryReadSqlEntry(key, out sql))
+        {
+            MessageBox.Show(sql, "Run SQL", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
         if (string.IsNullOrWhiteSpace(sql))
         {
             MessageBox.Show("SQL content is empty.", "Run SQL",
@@ -555,14 +756,15 @@ public partial class UnzipWorkbenchForm : UserControl
         }
 
         var confirm = MessageBox.Show(
-            $"Confirm run SQL script?\n\nFile: {key}\nDatabase: {dbName}",
+            $"Confirm run SQL script?\n\nFile: {key}" + (edited ? "  (EDITED in the tool)" : "") +
+            $"\nDatabase: {dbName}",
             "Confirm Run SQL",
             MessageBoxButtons.YesNo, MessageBoxIcon.Question);
         if (confirm != DialogResult.Yes) return;
 
         _runErrors.Clear();
         SetBusy(true, $"Running '{Path.GetFileName(key)}' on [{dbName}]...");
-        AppendLog($"\n>>> SQL: {key}  →  [{dbName}]  at {DateTime.Now:HH:mm:ss}");
+        AppendLog($"\n>>> SQL: {key}{(edited ? " (edited)" : "")}  →  [{dbName}]  at {DateTime.Now:HH:mm:ss}");
 
         try
         {
@@ -645,7 +847,7 @@ public partial class UnzipWorkbenchForm : UserControl
 
         _runErrors.Clear();
         SetBusy(true, "Deploying...");
-        _log.Clear();
+        ClearLog();
 
         try
         {
@@ -669,6 +871,20 @@ public partial class UnzipWorkbenchForm : UserControl
         {
             SetBusy(false);
         }
+    }
+
+    private static string NormalizeZipPath(string path) => path.Replace('\\', '/');
+
+    /// <summary>Files under <paramref name="folderName"/> in the ZIP, with their path relative to it.
+    /// Some Windows tools (PowerShell 5.1 Compress-Archive) store '\' instead of '/', so both sides are normalised.</summary>
+    internal static List<(ZipArchiveEntry Entry, string RelativePath)> FolderEntries(ZipArchive archive, string folderName)
+    {
+        var prefix = NormalizeZipPath(folderName).Trim('/') + "/";
+        return archive.Entries
+            .Select(e => (Entry: e, Path: NormalizeZipPath(e.FullName)))
+            .Where(x => x.Path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && !x.Path.EndsWith("/"))
+            .Select(x => (x.Entry, x.Path.Substring(prefix.Length).Replace('/', Path.DirectorySeparatorChar)))
+            .ToList();
     }
 
     private async Task<List<(string Folder, int Copied, int Errors)>> DeployAsync(
@@ -709,11 +925,8 @@ public partial class UnzipWorkbenchForm : UserControl
             using var archive = ZipFile.OpenRead(zipPath);
             foreach (var mapping in mappings)
             {
-                var prefix  = mapping.FolderName.TrimEnd('/') + "/";
                 var destDir = mapping.DestinationPath;
-                var entries = archive.Entries
-                    .Where(e => e.FullName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-                    .ToList();
+                var entries = FolderEntries(archive, mapping.FolderName);
 
                 if (entries.Count == 0)
                 {
@@ -725,11 +938,8 @@ public partial class UnzipWorkbenchForm : UserControl
                 AppendLog($"\n  📁 {mapping.FolderName}  →  {destDir}");
                 int fileCount = 0, errorCount = 0;
 
-                foreach (var entry in entries)
+                foreach (var (entry, relativePath) in entries)
                 {
-                    if (string.IsNullOrEmpty(entry.Name)) continue;
-                    var relativePath = entry.FullName.Substring(prefix.Length)
-                                            .Replace('/', Path.DirectorySeparatorChar);
                     var destPath   = Path.Combine(destDir, relativePath);
                     var destSubDir = Path.GetDirectoryName(destPath);
                     if (!string.IsNullOrEmpty(destSubDir))
@@ -848,7 +1058,7 @@ public partial class UnzipWorkbenchForm : UserControl
         if (confirm != DialogResult.Yes) return;
 
         SetBusy(true, $"Rolling back '{taskName}'...");
-        _log.Clear();
+        ClearLog();
         try
         {
             await RollbackTaskAsync(taskName);
@@ -1050,6 +1260,7 @@ public partial class UnzipWorkbenchForm : UserControl
     private void SetBusy(bool busy, string? statusText = null)
     {
         if (InvokeRequired) { Invoke(() => SetBusy(busy, statusText)); return; }
+        if (busy) ShowLogView();   // an operation's output must be visible
         AppBusyState.IsBusy = busy;
         btnRun.Enabled            = !busy && lstSqlFiles.Items.Count > 0;
         btnDeploy.Enabled         = !busy && File.Exists(txtZipPath.Text.Trim());
