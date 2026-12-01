@@ -48,14 +48,14 @@ public static class LicenseProxy
         }
     }
 
-    /// <summary>Starts the proxy unless it already runs; throws when the port is taken or it does not come up.</summary>
+    /// <summary>Starts the proxy unless it already runs; throws <see cref="PortBusyException"/> when another program
+    /// holds the port, InvalidOperationException when the proxy does not come up.</summary>
     public static void Start(int port, string target)
     {
         if (GetRunning() != null && IsListening(port)) return;
 
         if (IsListening(port))
-            throw new InvalidOperationException(
-                $"Port {port} is used by another program (an old LicenseProxy.exe or BPOS37_TsysStaging.cmd?). Close it first.");
+            throw new PortBusyException(port, FindPortOwner(port));
 
         var exe = Environment.ProcessPath ?? throw new InvalidOperationException("Cannot resolve the DevTool exe path.");
         var psi = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true };
@@ -88,6 +88,102 @@ public static class LicenseProxy
             // Already gone.
         }
         return true;
+    }
+
+    /// <summary>The program listening on the port, or null when it cannot be told (not elevated, localized netsh).</summary>
+    /// <remarks>An HttpListener listens through http.sys, so netstat shows PID 4 for it: the real owner is the
+    /// process attached to the http.sys request queue that registered the port.</remarks>
+    public static PortOwner? FindPortOwner(int port)
+    {
+        var pid = FindHttpSysOwner(port) ?? FindTcpOwner(port);
+        if (pid == null) return null;
+        try
+        {
+            using var p = Process.GetProcessById(pid.Value);
+            return new PortOwner(pid.Value, p.ProcessName, ReadCommandLine(pid.Value));
+        }
+        catch
+        {
+            return null;   // exited in between
+        }
+    }
+
+    /// <summary>Kills the program holding the port and waits until the port is free.</summary>
+    public static void StopOwner(PortOwner owner, int port)
+    {
+        if (owner.Pid <= 4 || owner.Pid == Environment.ProcessId)
+            throw new InvalidOperationException($"PID {owner.Pid} ({owner.Name}) cannot be stopped from here.");
+        using (var p = Process.GetProcessById(owner.Pid))
+        {
+            p.Kill(entireProcessTree: true);
+            p.WaitForExit(5000);
+        }
+        var until = DateTime.Now.AddSeconds(10);
+        while (IsListening(port))
+        {
+            if (DateTime.Now > until) throw new InvalidOperationException($"Port {port} is still in use after stopping PID {owner.Pid}.");
+            Thread.Sleep(250);
+        }
+    }
+
+    private static int? FindHttpSysOwner(int port)
+    {
+        var text = RunTool("netsh", "http show servicestate view=requestq verbose=no");
+        if (text == null) return null;
+
+        // One block per request queue (an unindented "Request queue name:" line); PIDs follow "Process IDs:".
+        var portPattern = new Regex($@":{port}[:/]");
+        var pids = new List<int>();
+        bool inPids = false, matched = false;
+        foreach (var raw in text.Split('\n'))
+        {
+            var line = raw.TrimEnd('\r');
+            if (line.StartsWith("Request queue name:", StringComparison.OrdinalIgnoreCase))
+            {
+                if (matched && pids.Count > 0) return pids[0];
+                pids.Clear(); inPids = false; matched = false;
+                continue;
+            }
+            var t = line.Trim();
+            if (t.Equals("Process IDs:", StringComparison.OrdinalIgnoreCase)) { inPids = true; continue; }
+            if (inPids && int.TryParse(t, out var pid)) { pids.Add(pid); continue; }
+            inPids = false;
+            if (t.StartsWith("HTTP", StringComparison.OrdinalIgnoreCase) && portPattern.IsMatch(t)) matched = true;
+        }
+        return matched && pids.Count > 0 ? pids[0] : null;
+    }
+
+    private static int? FindTcpOwner(int port)
+    {
+        var text = RunTool("netstat", "-ano -p TCP");
+        if (text == null) return null;
+        var row = new Regex($@"^\s*TCP\s+\S+:{port}\s+\S+\s+LISTENING\s+(\d+)", RegexOptions.Multiline);
+        foreach (Match m in row.Matches(text))
+            if (int.TryParse(m.Groups[1].Value, out var pid) && pid > 4) return pid;
+        return null;
+    }
+
+    private static string? ReadCommandLine(int pid)
+    {
+        var text = RunTool("powershell", $"-NoProfile -NonInteractive -Command \"(Get-CimInstance Win32_Process -Filter 'ProcessId={pid}').CommandLine\"");
+        return string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+    }
+
+    private static string? RunTool(string file, string args)
+    {
+        try
+        {
+            var psi = new ProcessStartInfo(file, args) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true };
+            using var p = Process.Start(psi);
+            if (p == null) return null;
+            var output = p.StandardOutput.ReadToEndAsync();
+            if (!p.WaitForExit(15000)) { try { p.Kill(); } catch { } return null; }
+            return output.Result;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     // ── Proxy process (hidden, started with --license-proxy <port> <target>) ──
@@ -198,5 +294,27 @@ public static class LicenseProxy
                 // Logging must never stop the proxy.
             }
         }
+    }
+}
+
+/// <summary>A program listening on the proxy port; CommandLine is null when it cannot be read.</summary>
+public sealed record PortOwner(int Pid, string Name, string? CommandLine)
+{
+    public override string ToString() => $"{Name} (PID {Pid})";
+}
+
+/// <summary>The proxy port is held by a program that is not this DevTool's proxy.</summary>
+public sealed class PortBusyException : InvalidOperationException
+{
+    public int Port { get; }
+    public PortOwner? Owner { get; }
+
+    public PortBusyException(int port, PortOwner? owner)
+        : base(owner == null
+            ? $"Port {port} is used by another program (an old LicenseProxy.exe or BPOS37_TsysStaging.cmd?). Close it first."
+            : $"Port {port} is used by {owner}. Close it first.")
+    {
+        Port = port;
+        Owner = owner;
     }
 }

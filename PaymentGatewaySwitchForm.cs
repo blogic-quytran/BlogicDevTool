@@ -181,7 +181,7 @@ public partial class PaymentGatewaySwitchForm : UserControl
         try
         {
             Log("── Switch to STAGING ─────────────────────────────");
-            await Task.Run(() => LicenseProxy.Start(_settings.ProxyPort, _settings.StagingLicenseUrl));
+            if (!await StartProxyAsync()) return;
             Log($"✔ Proxy {_settings.ProxyDomain} → {_settings.StagingLicenseUrl}");
 
             if (!IsStaging)
@@ -345,9 +345,8 @@ public partial class PaymentGatewaySwitchForm : UserControl
                 await Task.Run(LicenseProxy.Stop);
                 Log("✔ Proxy stopped");
             }
-            else
+            else if (await StartProxyAsync())
             {
-                await Task.Run(() => LicenseProxy.Start(_settings.ProxyPort, _settings.StagingLicenseUrl));
                 Log($"✔ Proxy started on {_settings.ProxyDomain}");
             }
         }
@@ -362,6 +361,41 @@ public partial class PaymentGatewaySwitchForm : UserControl
         }
     }
 
+    /// <summary>Starts the DevTool proxy. When another program holds the port, names it and offers to stop it.</summary>
+    /// <returns>False when the user keeps the other program (nothing changed).</returns>
+    private async Task<bool> StartProxyAsync()
+    {
+        int port = _settings.ProxyPort;
+        try
+        {
+            await Task.Run(() => LicenseProxy.Start(port, _settings.StagingLicenseUrl));
+            return true;
+        }
+        catch (PortBusyException busy) when (busy.Owner != null)
+        {
+            var owner = busy.Owner;
+            Log($"⚠ Port {port} is held by {owner}: {owner.CommandLine ?? "(command line not readable)"}");
+            var text = $"Port {port} is held by {owner}, not by this DevTool:\n\n{Shorten(owner.CommandLine, 300)}\n\n" +
+                       "Usually an old BPOS37_TsysStaging.cmd window or LicenseProxy.exe left running.\n" +
+                       "Stop it and start the DevTool proxy?";
+            if (MessageBox.Show(FindForm(), text, "Proxy port in use", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+            {
+                Log($"✘ Kept {owner}; nothing changed.");
+                return false;
+            }
+            await Task.Run(() => LicenseProxy.StopOwner(owner, port));
+            Log($"✔ Stopped {owner}");
+            await Task.Run(() => LicenseProxy.Start(port, _settings.StagingLicenseUrl));
+            return true;
+        }
+    }
+
+    private static string Shorten(string? text, int max)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return "(command line not readable)";
+        return text.Length <= max ? text : text.Substring(0, max) + "…";
+    }
+
     private void UpdateProxyStatus()
     {
         var running = LicenseProxy.GetRunning();
@@ -370,13 +404,23 @@ public partial class PaymentGatewaySwitchForm : UserControl
             lblProxy.Text = $"running (pid {running.Id})  {_settings.ProxyDomain} → staging license";
             lblProxy.ForeColor = Color.Green;
             btnProxy.Text = "Stop proxy";
+            return;
         }
-        else
-        {
-            lblProxy.Text = IsStaging ? "NOT running — Staging cannot reach the license (reboot?) → Start proxy" : "not running";
-            lblProxy.ForeColor = IsStaging ? Color.Red : Color.DimGray;
-            btnProxy.Text = "Start proxy";
-        }
+
+        lblProxy.Text = IsStaging ? "NOT running — Staging cannot reach the license (reboot?) → Start proxy" : "not running";
+        lblProxy.ForeColor = IsStaging ? Color.Red : Color.DimGray;
+        btnProxy.Text = "Start proxy";
+        _ = ShowForeignProxyAsync();
+    }
+
+    // The port check and netsh take up to a few seconds, so they run off the UI thread.
+    private async Task ShowForeignProxyAsync()
+    {
+        int port = _settings.ProxyPort;
+        var owner = await Task.Run(() => LicenseProxy.IsListening(port) ? LicenseProxy.FindPortOwner(port) ?? new PortOwner(0, "another program", null) : null);
+        if (owner == null || IsDisposed || LicenseProxy.GetRunning() != null) return;
+        lblProxy.Text = $"not running — port {port} held by {owner} → Start proxy offers to stop it";
+        lblProxy.ForeColor = Color.DarkOrange;
     }
 
     // ── Store check ───────────────────────────────────────────────────────────
