@@ -141,6 +141,11 @@
     {
       "FolderName": "BLogicAutoGenerateReport",
       "DestinationPath": "C:\\Program Files (x86)\\BLogic Systems\\BLogicAutoGenerateReport\\"
+    },
+    {
+      "FolderName": "BLogicMessageHost",
+      "DestinationPath": "C:\\Program Files (x86)\\BLogic Systems\\BLogic Message Host",
+      "KeepExistingFiles": [ "*.exe.config" ]
     }
   ],
   "WebDav": {

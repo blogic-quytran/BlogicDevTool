@@ -948,6 +948,12 @@ public partial class UnzipWorkbenchForm : UserControl
                     var fullDest = Path.GetFullPath(destPath);
                     bool existedBefore = File.Exists(destPath);
 
+                    if (existedBefore && mapping.KeepsExisting(relativePath))
+                    {
+                        AppendLog($"     ⏭ {relativePath} — kept the existing file (not overwritten).");
+                        continue;
+                    }
+
                     if (existedBefore)
                     {
                         // Save the original into the task backup — write-once, so a later

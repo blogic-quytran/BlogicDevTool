@@ -5,6 +5,22 @@ public class UnzipFolderMapping
 {
     public string FolderName { get; set; } = "";
     public string DestinationPath { get; set; } = "";
+
+    /// <summary>Patterns (relative path or file name, '*' / '?' allowed) that Deploy never overwrites
+    /// once present at the destination — e.g. a per-store *.exe.config. Null = overwrite everything.</summary>
+    public List<string>? KeepExistingFiles { get; set; }
+
+    public bool KeepsExisting(string relativePath)
+    {
+        if (KeepExistingFiles is not { Count: > 0 }) return false;
+        var rel = relativePath.Replace('/', '\\');
+        var name = Path.GetFileName(rel);
+        return KeepExistingFiles.Any(p =>
+        {
+            var pat = p.Replace('/', '\\');
+            return System.IO.Enumeration.FileSystemName.MatchesSimpleExpression(pat, pat.Contains('\\') ? rel : name);
+        });
+    }
 }
 
 /// <summary>Release defaults (read-only, always read from the running exe so an update refreshes
@@ -22,6 +38,9 @@ public static class UnzipConfigStore
         // Holds BLogic Payment Service / Merchant Manager / Merchant Service as the build lays them out.
         new() { FolderName = "BLogic Merchant",          DestinationPath = @"C:\Program Files (x86)\BLogic Systems\BLogic Merchant" },
         new() { FolderName = "BLogicAutoGenerateReport", DestinationPath = @"C:\Program Files (x86)\BLogic Systems\BLogicAutoGenerateReport\" },
+        // Store config stays, as Deploy-BLogicMessageHost.ps1 does on update.
+        new() { FolderName = "BLogicMessageHost",        DestinationPath = @"C:\Program Files (x86)\BLogic Systems\BLogic Message Host",
+                KeepExistingFiles = new() { "*.exe.config" } },
     };
 
     /// <summary>Folder names earlier releases shipped as defaults but no longer do. Rows with these
