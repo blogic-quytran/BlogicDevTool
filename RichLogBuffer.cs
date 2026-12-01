@@ -24,6 +24,9 @@ public sealed class RichLogBuffer : IDisposable
     public int MaxLines { get; init; } = 6000;
     public int TrimLines { get; init; } = 1500;
 
+    /// <summary>While true the box is lent to other content: lines stay queued until resumed.</summary>
+    public bool Paused { get; set; }
+
     public RichLogBuffer(RichTextBox box, Func<string, Color> colorOf, int flushMs = 120)
     {
         _box = box;
@@ -52,7 +55,7 @@ public sealed class RichLogBuffer : IDisposable
     /// the box, otherwise the pending lines would land after it.</summary>
     public void Flush()
     {
-        if (_queue.IsEmpty || !Usable()) return;
+        if (Paused || _queue.IsEmpty || !Usable()) return;
         if (_box.InvokeRequired)
         {
             try { _box.Invoke(Flush); }

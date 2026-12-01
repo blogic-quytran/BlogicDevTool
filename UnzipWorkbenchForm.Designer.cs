@@ -27,22 +27,25 @@ partial class UnzipWorkbenchForm
     private System.Windows.Forms.Button                    btnSaveConfig;
     private System.Windows.Forms.Button                    btnCloseSettings;
 
-    // ── SQL area (split: 1/3 list | 2/3 preview) ─────────────────────────────
+    // ── Main area (split: file list + actions | shared log / SQL editor) ─────
     private System.Windows.Forms.SplitContainer splitMain;
     private System.Windows.Forms.Label          lblSqlFiles;
     private System.Windows.Forms.ListBox        lstSqlFiles;
-    private System.Windows.Forms.TextBox        txtSqlPreview;
     private System.Windows.Forms.Button         btnRun;
     private System.Windows.Forms.Button         btnRestoreOriginal;
+    private System.Windows.Forms.Button         btnDeploy;
+    private System.Windows.Forms.GroupBox       grpLog;
+    private System.Windows.Forms.Panel          pnlSqlBar;
+    private System.Windows.Forms.Label          lblSqlBar;
+    private System.Windows.Forms.Button         btnShowLog;
+    private System.Windows.Forms.Button         btnReloadSql;
+    private System.Windows.Forms.RichTextBox    txtLog;
 
-    // ── Bottom deploy area ────────────────────────────────────────────────────
+    // ── Bottom status bar ─────────────────────────────────────────────────────
     private System.Windows.Forms.Panel       pnlBottom;
     private System.Windows.Forms.Panel       pnlDeployBar;
-    private System.Windows.Forms.Button      btnDeploy;
     private System.Windows.Forms.Label       lblStatus;
     private System.Windows.Forms.ProgressBar progressBar;
-    private System.Windows.Forms.GroupBox    grpLog;
-    private System.Windows.Forms.RichTextBox txtLog;
 
     protected override void Dispose(bool disposing)
     {
@@ -77,11 +80,13 @@ partial class UnzipWorkbenchForm
         btnRestoreOriginal = new Button();
         btnRun = new Button();
         btnDeploy = new Button();
-        txtSqlPreview = new TextBox();
-        label1 = new Label();
         pnlBottom = new Panel();
         grpLog = new GroupBox();
         txtLog = new RichTextBox();
+        pnlSqlBar = new Panel();
+        lblSqlBar = new Label();
+        btnShowLog = new Button();
+        btnReloadSql = new Button();
         pnlDeployBar = new Panel();
         progressBar = new ProgressBar();
         lblStatus = new Label();
@@ -94,6 +99,7 @@ partial class UnzipWorkbenchForm
         splitMain.SuspendLayout();
         pnlBottom.SuspendLayout();
         grpLog.SuspendLayout();
+        pnlSqlBar.SuspendLayout();
         pnlDeployBar.SuspendLayout();
         SuspendLayout();
         // 
@@ -321,9 +327,8 @@ partial class UnzipWorkbenchForm
         // 
         // splitMain.Panel2
         // 
-        splitMain.Panel2.Controls.Add(txtSqlPreview);
-        splitMain.Panel2.Controls.Add(label1);
-        splitMain.Size = new Size(880, 430);
+        splitMain.Panel2.Controls.Add(grpLog);
+        splitMain.Size = new Size(880, 589);
         splitMain.SplitterDistance = 226;
         splitMain.SplitterWidth = 5;
         splitMain.TabIndex = 0;
@@ -338,7 +343,7 @@ partial class UnzipWorkbenchForm
         lstSqlFiles.Name = "lstSqlFiles";
         lstSqlFiles.Size = new Size(226, 318);
         lstSqlFiles.TabIndex = 0;
-        lstSqlFiles.SelectedIndexChanged += lstSqlFiles_SelectedIndexChanged;
+        lstSqlFiles.DoubleClick += lstSqlFiles_DoubleClick;
         // 
         // lblSqlFiles
         // 
@@ -396,70 +401,92 @@ partial class UnzipWorkbenchForm
         btnDeploy.Text = "🚀 Deploy";
         btnDeploy.UseVisualStyleBackColor = false;
         btnDeploy.Click += btnDeploy_Click;
-        // 
-        // txtSqlPreview
-        // 
-        txtSqlPreview.BackColor = Color.FromArgb(30, 30, 30);
-        txtSqlPreview.Dock = DockStyle.Fill;
-        txtSqlPreview.Font = new Font("Consolas", 9F);
-        txtSqlPreview.ForeColor = Color.FromArgb(220, 220, 170);
-        txtSqlPreview.Location = new Point(0, 22);
-        txtSqlPreview.Multiline = true;
-        txtSqlPreview.Name = "txtSqlPreview";
-        txtSqlPreview.ScrollBars = ScrollBars.Both;
-        txtSqlPreview.Size = new Size(649, 408);
-        txtSqlPreview.TabIndex = 0;
-        txtSqlPreview.WordWrap = false;
-        // 
-        // label1
-        // 
-        label1.Dock = DockStyle.Top;
-        label1.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-        label1.Location = new Point(0, 0);
-        label1.Name = "label1";
-        label1.Padding = new Padding(4, 0, 0, 0);
-        label1.Size = new Size(649, 22);
-        label1.TabIndex = 3;
-        label1.TextAlign = ContentAlignment.MiddleLeft;
-        // 
-        // pnlBottom
-        // 
-        pnlBottom.Controls.Add(grpLog);
-        pnlBottom.Controls.Add(pnlDeployBar);
-        pnlBottom.Dock = DockStyle.Bottom;
-        pnlBottom.Location = new Point(0, 490);
-        pnlBottom.Name = "pnlBottom";
-        pnlBottom.Size = new Size(880, 210);
-        pnlBottom.TabIndex = 1;
-        // 
+        //
         // grpLog
-        // 
+        //
         grpLog.Controls.Add(txtLog);
+        grpLog.Controls.Add(pnlSqlBar);
         grpLog.Dock = DockStyle.Fill;
         grpLog.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-        grpLog.Location = new Point(0, 51);
+        grpLog.Location = new Point(0, 0);
         grpLog.Name = "grpLog";
-        grpLog.Size = new Size(880, 159);
+        grpLog.Size = new Size(649, 589);
         grpLog.TabIndex = 0;
         grpLog.TabStop = false;
         grpLog.Text = "Deployment / SQL Log";
-        // 
+        //
         // txtLog
-        // 
+        //
         txtLog.BackColor = Color.FromArgb(30, 30, 30);
         txtLog.Dock = DockStyle.Fill;
         txtLog.Font = new Font("Consolas", 9F);
         txtLog.ForeColor = Color.Gainsboro;
-        txtLog.Location = new Point(3, 19);
+        txtLog.Location = new Point(3, 49);
         txtLog.Name = "txtLog";
         txtLog.ReadOnly = true;
         txtLog.ScrollBars = RichTextBoxScrollBars.Vertical;
-        txtLog.Size = new Size(874, 137);
+        txtLog.Size = new Size(643, 537);
         txtLog.TabIndex = 0;
         txtLog.Text = "";
-        // 
+        //
+        // pnlSqlBar
+        //
+        pnlSqlBar.Controls.Add(lblSqlBar);
+        pnlSqlBar.Controls.Add(btnReloadSql);
+        pnlSqlBar.Controls.Add(btnShowLog);
+        pnlSqlBar.Dock = DockStyle.Top;
+        pnlSqlBar.Location = new Point(3, 19);
+        pnlSqlBar.Name = "pnlSqlBar";
+        pnlSqlBar.Padding = new Padding(0, 0, 0, 2);
+        pnlSqlBar.Size = new Size(643, 30);
+        pnlSqlBar.TabIndex = 1;
+        pnlSqlBar.Visible = false;
+        //
+        // lblSqlBar
+        //
+        lblSqlBar.AutoEllipsis = true;
+        lblSqlBar.Dock = DockStyle.Fill;
+        lblSqlBar.Font = new Font("Segoe UI", 9F);
+        lblSqlBar.Location = new Point(0, 0);
+        lblSqlBar.Name = "lblSqlBar";
+        lblSqlBar.Padding = new Padding(4, 0, 0, 0);
+        lblSqlBar.Size = new Size(453, 28);
+        lblSqlBar.TabIndex = 0;
+        lblSqlBar.TextAlign = ContentAlignment.MiddleLeft;
+        //
+        // btnReloadSql
+        //
+        btnReloadSql.Dock = DockStyle.Right;
+        btnReloadSql.Font = new Font("Segoe UI", 9F);
+        btnReloadSql.Location = new Point(453, 0);
+        btnReloadSql.Name = "btnReloadSql";
+        btnReloadSql.Size = new Size(95, 28);
+        btnReloadSql.TabIndex = 1;
+        btnReloadSql.Text = "↺ Reload";
+        btnReloadSql.Click += btnReloadSql_Click;
+        //
+        // btnShowLog
+        //
+        btnShowLog.Dock = DockStyle.Right;
+        btnShowLog.Font = new Font("Segoe UI", 9F);
+        btnShowLog.Location = new Point(548, 0);
+        btnShowLog.Name = "btnShowLog";
+        btnShowLog.Size = new Size(95, 28);
+        btnShowLog.TabIndex = 2;
+        btnShowLog.Text = "📜 Log";
+        btnShowLog.Click += btnShowLog_Click;
+        //
+        // pnlBottom
+        //
+        pnlBottom.Controls.Add(pnlDeployBar);
+        pnlBottom.Dock = DockStyle.Bottom;
+        pnlBottom.Location = new Point(0, 649);
+        pnlBottom.Name = "pnlBottom";
+        pnlBottom.Size = new Size(880, 51);
+        pnlBottom.TabIndex = 1;
+        //
         // pnlDeployBar
-        // 
+        //
         pnlDeployBar.Controls.Add(progressBar);
         pnlDeployBar.Controls.Add(lblStatus);
         pnlDeployBar.Dock = DockStyle.Top;
@@ -513,8 +540,8 @@ partial class UnzipWorkbenchForm
         splitMain.ResumeLayout(false);
         pnlBottom.ResumeLayout(false);
         grpLog.ResumeLayout(false);
+        pnlSqlBar.ResumeLayout(false);
         pnlDeployBar.ResumeLayout(false);
         ResumeLayout(false);
     }
-    private Label label1;
 }
