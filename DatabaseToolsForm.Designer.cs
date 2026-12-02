@@ -478,7 +478,7 @@ partial class DatabaseToolsForm
         lblZipRestoreStatus.ForeColor = Color.DarkGray;
         lblZipRestoreStatus.Location = new Point(8, 564);
         lblZipRestoreStatus.Name = "lblZipRestoreStatus";
-        lblZipRestoreStatus.Size = new Size(600, 22);
+        lblZipRestoreStatus.Size = new Size(476, 22);
         lblZipRestoreStatus.TabIndex = 4;
         lblZipRestoreStatus.Text = "Ready.";
         // 
@@ -495,12 +495,12 @@ partial class DatabaseToolsForm
         // 
         // btnExecuteRestoreFromZip
         // 
-        btnExecuteRestoreFromZip.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+        btnExecuteRestoreFromZip.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnExecuteRestoreFromZip.BackColor = Color.FromArgb(16, 124, 16);
         btnExecuteRestoreFromZip.FlatStyle = FlatStyle.Flat;
         btnExecuteRestoreFromZip.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
         btnExecuteRestoreFromZip.ForeColor = Color.White;
-        btnExecuteRestoreFromZip.Location = new Point(747, 558);
+        btnExecuteRestoreFromZip.Location = new Point(492, 558);
         btnExecuteRestoreFromZip.Name = "btnExecuteRestoreFromZip";
         btnExecuteRestoreFromZip.Size = new Size(116, 32);
         btnExecuteRestoreFromZip.TabIndex = 5;

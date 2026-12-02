@@ -52,7 +52,7 @@ partial class Form1
         pnlNav.Dock = DockStyle.Top;
         pnlNav.Location = new Point(0, 0);
         pnlNav.Name = "pnlNav";
-        pnlNav.Size = new Size(1366, 36);
+        pnlNav.Size = new Size(1016, 36);
         pnlNav.TabIndex = 0;
         // 
         // btnCloseForm
@@ -63,7 +63,7 @@ partial class Form1
         btnCloseForm.FlatStyle = FlatStyle.Flat;
         btnCloseForm.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
         btnCloseForm.ForeColor = Color.Silver;
-        btnCloseForm.Location = new Point(1331, 0);
+        btnCloseForm.Location = new Point(981, 0);
         btnCloseForm.Name = "btnCloseForm";
         btnCloseForm.Size = new Size(35, 36);
         btnCloseForm.TabIndex = 4;
@@ -177,29 +177,32 @@ partial class Form1
         pnlMain.Dock = DockStyle.Fill;
         pnlMain.Location = new Point(0, 36);
         pnlMain.Name = "pnlMain";
-        pnlMain.Size = new Size(1366, 684);
+        pnlMain.Size = new Size(1016, 732);
         pnlMain.TabIndex = 0;
         // 
         // panel1
         // 
         panel1.Controls.Add(pnlMain);
         panel1.Controls.Add(pnlNav);
+        panel1.BackColor = SystemColors.Control;
         panel1.Dock = DockStyle.Fill;
-        panel1.Location = new Point(0, 0);
+        panel1.Location = new Point(4, 0);
         panel1.Name = "panel1";
-        panel1.Size = new Size(1366, 720);
+        panel1.Size = new Size(1016, 768);
         panel1.TabIndex = 0;
         // 
         // Form1
         // 
         AutoScaleDimensions = new SizeF(7F, 15F);
         AutoScaleMode = AutoScaleMode.Font;
-        ClientSize = new Size(1366, 720);
+        BackColor = Color.FromArgb(25, 25, 40);
+        ClientSize = new Size(1024, 768);
         ControlBox = false;
         Controls.Add(panel1);
         FormBorderStyle = FormBorderStyle.None;
         Icon = (Icon)resources.GetObject("$this.Icon");
         Name = "Form1";
+        Padding = new Padding(4, 0, 4, 0);
         StartPosition = FormStartPosition.CenterScreen;
         Text = "BLogic Dev Tool";
         WindowState = FormWindowState.Minimized;

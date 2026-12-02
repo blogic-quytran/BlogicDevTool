@@ -85,10 +85,28 @@ public partial class Form1 : Form
     private void Form_MouseUp(object? sender, MouseEventArgs e)
         => _dragging = false;
 
+    // ── Width-only resize (FormBorderStyle.None) ──────────────────────
+    // The form's left/right Padding leaves thin strips the children don't cover;
+    // hovering them reports a left/right sizing border, so only the width can change.
+    private const int WM_NCHITTEST = 0x0084;
+    private const int HTLEFT = 10, HTRIGHT = 11;
+
+    protected override void WndProc(ref Message m)
+    {
+        base.WndProc(ref m);
+        if (m.Msg != WM_NCHITTEST || WindowState != FormWindowState.Normal) return;
+        var p = PointToClient(new Point(unchecked((short)(long)m.LParam), unchecked((short)((long)m.LParam >> 16))));
+        if (p.X < Padding.Left)                            m.Result = HTLEFT;
+        else if (p.X >= ClientSize.Width - Padding.Right) m.Result = HTRIGHT;
+    }
+
     protected override void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
         WindowState = FormWindowState.Normal;
+        // Default size (1024x768, DPI-scaled) is the narrowest; height stays fixed.
+        MinimumSize = Size;
+        MaximumSize = new Size(SystemInformation.VirtualScreen.Width, Height);
         menuItemUnzip_Click(this, EventArgs.Empty);
         _ = TryAutoLoginSqlAsync();
         _ = CheckForUpdateAsync();
