@@ -96,6 +96,7 @@ public partial class PaymentGatewaySwitchForm : UserControl
             txtConfig.Text = "BLogic Payment Service not found in IIS";
             SetMode("NOT FOUND", Color.Red);
             Log($"✘ IIS app {PaymentAppPath} not found on this PC.");
+            ShowServerEnv();
             return;
         }
 
@@ -115,6 +116,35 @@ public partial class PaymentGatewaySwitchForm : UserControl
 
         if (_current[KeyTransIt] == null)
             Log("⚠ No TransITApiUrl: this Payment Service is not the BPOS-37 (TransIT) build.");
+        ShowServerEnv();
+    }
+
+    private bool HasGatewayKeys =>
+        ConfigPath != null && _current.GetValueOrDefault(KeyLicense) != null && _current.GetValueOrDefault(KeyGateway) != null;
+
+    /// <summary>Shows BLOGIC_ENVIRONMENT as the server reads it and flags a mismatch with the gateway mode.</summary>
+    private void ShowServerEnv()
+    {
+        string? raw;
+        try { raw = BLogicServerEnv.Read(); }
+        catch (Exception ex)
+        {
+            lblEnv.Text = "cannot read: " + ex.Message;
+            lblEnv.ForeColor = Color.Red;
+            return;
+        }
+
+        var effective = BLogicServerEnv.Effective(raw);
+        var text = raw == null ? "(not set) → production" : raw;
+        if (raw != null && raw != effective)
+            text += $"  ⚠ server reads it as {effective} — set it again";
+        else if (HasGatewayKeys && (effective == BLogicServerEnv.Staging) != IsStaging)
+            text += $"  ⚠ payment gateway is {(IsStaging ? "STAGING" : "PRODUCTION")}";
+
+        lblEnv.Text = text;
+        lblEnv.ForeColor = text.Contains('⚠') ? Color.DarkOrange
+            : effective == BLogicServerEnv.Staging ? Color.FromArgb(214, 120, 40)
+            : Color.FromArgb(0, 140, 110);
     }
 
     private string StagingValue(string key) => key switch
@@ -202,7 +232,7 @@ public partial class PaymentGatewaySwitchForm : UserControl
 
             if (!await WriteValuesAsync(configPath, values)) return;
             MoveKeyCacheAside(Path.GetDirectoryName(configPath)!);
-            await RecycleAsync();
+            await RestartAfterSwitchAsync(BLogicServerEnv.Staging);
 
             const string summary = "✔ Payment Service switched to TSYS STAGING.";
             Log(summary);
@@ -258,7 +288,7 @@ public partial class PaymentGatewaySwitchForm : UserControl
             Log(await Task.Run(LicenseProxy.Stop) ? "✔ Proxy stopped" : "✔ Proxy was not running");
             RestoreKeyCache(Path.GetDirectoryName(configPath)!, wasStaging);
             if (_settings.SavedOriginals.Remove(configPath)) PaymentGatewayStore.Save(_settings);
-            await RecycleAsync();
+            await RestartAfterSwitchAsync(BLogicServerEnv.Production);
 
             const string summary = "✔ Payment Service switched back to PRODUCTION.";
             Log(summary);
@@ -315,6 +345,96 @@ public partial class PaymentGatewaySwitchForm : UserControl
             // Only a key made from the staging credentials can be here.
             File.Delete(file);
             Log("✔ Staging key cache removed");
+        }
+    }
+
+    // ── Server environment (BLOGIC_ENVIRONMENT) ───────────────────────────────
+
+    private async void btnEnvStaging_Click(object? sender, EventArgs e) => await SwitchServerEnvAsync(BLogicServerEnv.Staging);
+
+    private async void btnEnvProduction_Click(object? sender, EventArgs e) => await SwitchServerEnvAsync(BLogicServerEnv.Production);
+
+    /// <summary>Same as Switch-BLogicEnvironment.ps1: set the variable, then iisreset and restart BLogicReportService.</summary>
+    private async Task SwitchServerEnvAsync(string target)
+    {
+        var text = $"Set {BLogicServerEnv.VariableName} = {target}, then restart IIS (iisreset, all sites) " +
+                   $"and {BLogicServerEnv.ReportServiceName}?\n\nThe Payment Service Web.config is not changed.";
+        if (MessageBox.Show(FindForm(), text, "Server environment", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK)
+            return;
+
+        SetBusy(true);
+        try
+        {
+            Log($"── Server environment → {target.ToUpperInvariant()} ──────────────────");
+            if (await SetServerEnvAsync(target) != null)
+                await RestartIisAndReportServiceAsync();
+            ShowServerEnv();
+        }
+        finally
+        {
+            SetBusy(false);
+        }
+    }
+
+    /// <summary>After a gateway switch: when the checkbox is on and the variable changes, a full restart; else a recycle.</summary>
+    private async Task RestartAfterSwitchAsync(string env)
+    {
+        if (chkSyncEnv.Checked && await SetServerEnvAsync(env) == true)
+            await RestartIisAndReportServiceAsync();   // iisreset also restarts the Payment Service
+        else
+            await RecycleAsync();
+    }
+
+    /// <returns>True when written, false when it already held the value, null on failure.</returns>
+    private async Task<bool?> SetServerEnvAsync(string target)
+    {
+        try
+        {
+            var before = BLogicServerEnv.Read();
+            if (before == target)
+            {
+                Log($"✔ {BLogicServerEnv.VariableName} already '{target}'");
+                return false;
+            }
+            // Writing a machine variable broadcasts WM_SETTINGCHANGE, which can block for seconds.
+            await Task.Run(() => BLogicServerEnv.Set(target));
+            Log($"✔ {BLogicServerEnv.VariableName} = {target}   (was {before ?? "(not set)"})");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log($"✘ {BLogicServerEnv.VariableName} not changed: {ex.Message}");
+            return null;
+        }
+    }
+
+    private async Task RestartIisAndReportServiceAsync()
+    {
+        Log("iisreset ...");
+        try
+        {
+            await IisHelper.RestartIisAsync();
+            Log("✔ IIS restarted");
+        }
+        catch (Exception ex)
+        {
+            Log("✘ iisreset failed: " + ex.Message);
+        }
+
+        var service = await Task.Run(BLogicServerEnv.FindReportService);
+        if (service == null)
+        {
+            Log($"⚠ {BLogicServerEnv.ReportServiceName} not installed on this PC — skipped");
+            return;
+        }
+        try
+        {
+            await Task.Run(() => WindowsServiceConfigs.Restart(service));
+            Log($"✔ Service '{service}' restarted");
+        }
+        catch (Exception ex)
+        {
+            Log($"✘ Service '{service}' not restarted: {ex.Message}");
         }
     }
 
@@ -505,7 +625,7 @@ public partial class PaymentGatewaySwitchForm : UserControl
         // A disabled flat button keeps its BackColor, so grey it out explicitly.
         btnStaging.BackColor = btnStaging.Enabled ? Color.FromArgb(214, 120, 40) : Color.Silver;
         btnProduction.BackColor = btnProduction.Enabled ? Color.FromArgb(0, 140, 110) : Color.Silver;
-        foreach (var c in new Control[] { btnReload, btnProxy, btnCheckStore, cboStore })
+        foreach (var c in new Control[] { btnReload, btnProxy, btnCheckStore, cboStore, btnEnvStaging, btnEnvProduction, chkSyncEnv })
             c.Enabled = !busy;
     }
 

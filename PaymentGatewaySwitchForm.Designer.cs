@@ -23,6 +23,13 @@ partial class PaymentGatewaySwitchForm
     private System.Windows.Forms.Label lblCheckProd;
     private System.Windows.Forms.Label lblCheckStaging;
 
+    private System.Windows.Forms.GroupBox grpEnv;
+    private System.Windows.Forms.Label lblEnvCaption;
+    private System.Windows.Forms.Label lblEnv;
+    private System.Windows.Forms.Button btnEnvStaging;
+    private System.Windows.Forms.Button btnEnvProduction;
+    private System.Windows.Forms.CheckBox chkSyncEnv;
+
     private System.Windows.Forms.Label lblProxyCaption;
     private System.Windows.Forms.Label lblProxy;
     private System.Windows.Forms.Button btnProxy;
@@ -59,6 +66,12 @@ partial class PaymentGatewaySwitchForm
         btnCheckStore = new Button();
         lblCheckProd = new Label();
         lblCheckStaging = new Label();
+        grpEnv = new GroupBox();
+        lblEnvCaption = new Label();
+        lblEnv = new Label();
+        btnEnvStaging = new Button();
+        btnEnvProduction = new Button();
+        chkSyncEnv = new CheckBox();
         lblProxyCaption = new Label();
         lblProxy = new Label();
         btnProxy = new Button();
@@ -70,6 +83,7 @@ partial class PaymentGatewaySwitchForm
         grpService.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)dgvKeys).BeginInit();
         grpStore.SuspendLayout();
+        grpEnv.SuspendLayout();
         SuspendLayout();
         //
         // grpService
@@ -246,11 +260,81 @@ partial class PaymentGatewaySwitchForm
         lblCheckStaging.Size = new Size(394, 22);
         lblCheckStaging.Text = "Staging license: —";
         //
+        // grpEnv
+        //
+        grpEnv.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        grpEnv.Controls.Add(lblEnvCaption);
+        grpEnv.Controls.Add(lblEnv);
+        grpEnv.Controls.Add(btnEnvStaging);
+        grpEnv.Controls.Add(btnEnvProduction);
+        grpEnv.Controls.Add(chkSyncEnv);
+        grpEnv.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+        grpEnv.Location = new Point(12, 344);
+        grpEnv.Name = "grpEnv";
+        grpEnv.Size = new Size(816, 82);
+        grpEnv.TabIndex = 2;
+        grpEnv.TabStop = false;
+        grpEnv.Text = "Server environment — BLOGIC_ENVIRONMENT (POS Server + BLogicReportService)";
+        //
+        // lblEnvCaption
+        //
+        lblEnvCaption.AutoSize = true;
+        lblEnvCaption.Font = new Font("Segoe UI", 9F);
+        lblEnvCaption.Location = new Point(12, 28);
+        lblEnvCaption.Name = "lblEnvCaption";
+        lblEnvCaption.Text = "Current:";
+        //
+        // lblEnv
+        //
+        lblEnv.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        lblEnv.AutoEllipsis = true;
+        lblEnv.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+        lblEnv.Location = new Point(98, 26);
+        lblEnv.Name = "lblEnv";
+        lblEnv.Size = new Size(400, 22);
+        lblEnv.Text = "—";
+        //
+        // btnEnvStaging
+        //
+        btnEnvStaging.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        btnEnvStaging.Font = new Font("Segoe UI", 9F);
+        btnEnvStaging.Location = new Point(508, 22);
+        btnEnvStaging.Name = "btnEnvStaging";
+        btnEnvStaging.Size = new Size(145, 27);
+        btnEnvStaging.TabIndex = 0;
+        btnEnvStaging.Text = "Set staging";
+        btnEnvStaging.UseVisualStyleBackColor = true;
+        btnEnvStaging.Click += btnEnvStaging_Click;
+        //
+        // btnEnvProduction
+        //
+        btnEnvProduction.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        btnEnvProduction.Font = new Font("Segoe UI", 9F);
+        btnEnvProduction.Location = new Point(659, 22);
+        btnEnvProduction.Name = "btnEnvProduction";
+        btnEnvProduction.Size = new Size(145, 27);
+        btnEnvProduction.TabIndex = 1;
+        btnEnvProduction.Text = "Set production";
+        btnEnvProduction.UseVisualStyleBackColor = true;
+        btnEnvProduction.Click += btnEnvProduction_Click;
+        //
+        // chkSyncEnv
+        //
+        chkSyncEnv.AutoSize = true;
+        chkSyncEnv.Checked = true;
+        chkSyncEnv.CheckState = CheckState.Checked;
+        chkSyncEnv.Font = new Font("Segoe UI", 9F);
+        chkSyncEnv.Location = new Point(14, 54);
+        chkSyncEnv.Name = "chkSyncEnv";
+        chkSyncEnv.TabIndex = 2;
+        chkSyncEnv.Text = "Switch to STAGING / PRODUCTION below also sets it (then iisreset + restart BLogicReportService)";
+        chkSyncEnv.UseVisualStyleBackColor = true;
+        //
         // lblProxyCaption
         //
         lblProxyCaption.AutoSize = true;
         lblProxyCaption.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-        lblProxyCaption.Location = new Point(14, 350);
+        lblProxyCaption.Location = new Point(14, 440);
         lblProxyCaption.Name = "lblProxyCaption";
         lblProxyCaption.Text = "Staging proxy:";
         //
@@ -258,7 +342,7 @@ partial class PaymentGatewaySwitchForm
         //
         lblProxy.AutoSize = true;
         lblProxy.Font = new Font("Segoe UI", 9F);
-        lblProxy.Location = new Point(112, 350);
+        lblProxy.Location = new Point(112, 440);
         lblProxy.Name = "lblProxy";
         lblProxy.Text = "—";
         //
@@ -266,10 +350,10 @@ partial class PaymentGatewaySwitchForm
         //
         btnProxy.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         btnProxy.Font = new Font("Segoe UI", 9F);
-        btnProxy.Location = new Point(678, 344);
+        btnProxy.Location = new Point(678, 434);
         btnProxy.Name = "btnProxy";
         btnProxy.Size = new Size(150, 27);
-        btnProxy.TabIndex = 2;
+        btnProxy.TabIndex = 3;
         btnProxy.Text = "Start proxy";
         btnProxy.UseVisualStyleBackColor = true;
         btnProxy.Click += btnProxy_Click;
@@ -279,7 +363,7 @@ partial class PaymentGatewaySwitchForm
         lblWarn.AutoSize = true;
         lblWarn.Font = new Font("Segoe UI", 9F);
         lblWarn.ForeColor = Color.DarkOrange;
-        lblWarn.Location = new Point(14, 380);
+        lblWarn.Location = new Point(14, 468);
         lblWarn.Name = "lblWarn";
         lblWarn.Text = "⚠  USAePayDomain is also used by in-store PAX refunds on this PC — never leave a store till on Staging.";
         //
@@ -289,10 +373,10 @@ partial class PaymentGatewaySwitchForm
         btnStaging.FlatStyle = FlatStyle.Flat;
         btnStaging.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
         btnStaging.ForeColor = Color.White;
-        btnStaging.Location = new Point(12, 408);
+        btnStaging.Location = new Point(12, 494);
         btnStaging.Name = "btnStaging";
         btnStaging.Size = new Size(230, 34);
-        btnStaging.TabIndex = 3;
+        btnStaging.TabIndex = 4;
         btnStaging.Text = "⇄  Switch to STAGING";
         btnStaging.UseVisualStyleBackColor = false;
         btnStaging.Click += btnStaging_Click;
@@ -303,10 +387,10 @@ partial class PaymentGatewaySwitchForm
         btnProduction.FlatStyle = FlatStyle.Flat;
         btnProduction.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
         btnProduction.ForeColor = Color.White;
-        btnProduction.Location = new Point(252, 408);
+        btnProduction.Location = new Point(252, 494);
         btnProduction.Name = "btnProduction";
         btnProduction.Size = new Size(230, 34);
-        btnProduction.TabIndex = 4;
+        btnProduction.TabIndex = 5;
         btnProduction.Text = "↺  Switch to PRODUCTION";
         btnProduction.UseVisualStyleBackColor = false;
         btnProduction.Click += btnProduction_Click;
@@ -314,10 +398,10 @@ partial class PaymentGatewaySwitchForm
         // btnReload
         //
         btnReload.Font = new Font("Segoe UI", 9F);
-        btnReload.Location = new Point(492, 408);
+        btnReload.Location = new Point(492, 494);
         btnReload.Name = "btnReload";
         btnReload.Size = new Size(130, 34);
-        btnReload.TabIndex = 5;
+        btnReload.TabIndex = 6;
         btnReload.Text = "⟳  Reload";
         btnReload.UseVisualStyleBackColor = true;
         btnReload.Click += btnReload_Click;
@@ -329,10 +413,10 @@ partial class PaymentGatewaySwitchForm
         rtbLog.BorderStyle = BorderStyle.None;
         rtbLog.Font = new Font("Consolas", 9F);
         rtbLog.ForeColor = Color.Gainsboro;
-        rtbLog.Location = new Point(12, 452);
+        rtbLog.Location = new Point(12, 538);
         rtbLog.Name = "rtbLog";
         rtbLog.ReadOnly = true;
-        rtbLog.Size = new Size(816, 176);
+        rtbLog.Size = new Size(816, 150);
         rtbLog.TabIndex = 7;
         rtbLog.Text = "";
         //
@@ -340,9 +424,10 @@ partial class PaymentGatewaySwitchForm
         //
         AutoScaleDimensions = new SizeF(7F, 15F);
         AutoScaleMode = AutoScaleMode.Font;
-        Size = new Size(840, 640);
+        Size = new Size(840, 700);
         Controls.Add(grpService);
         Controls.Add(grpStore);
+        Controls.Add(grpEnv);
         Controls.Add(lblProxyCaption);
         Controls.Add(lblProxy);
         Controls.Add(btnProxy);
@@ -359,6 +444,8 @@ partial class PaymentGatewaySwitchForm
         ((System.ComponentModel.ISupportInitialize)dgvKeys).EndInit();
         grpStore.ResumeLayout(false);
         grpStore.PerformLayout();
+        grpEnv.ResumeLayout(false);
+        grpEnv.PerformLayout();
         ResumeLayout(false);
         PerformLayout();
     }
